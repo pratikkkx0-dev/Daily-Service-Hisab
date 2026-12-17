@@ -1,4 +1,4 @@
-# Daily Hisab Service
+# Daily-Service-Hisab 
 
 A lightweight, open-source expense management service built to track **personal expenses** and **small-business cash flow** in one simple, unified platform.
 
