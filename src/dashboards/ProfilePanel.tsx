@@ -1,0 +1,17 @@
+"use client";
+
+type Language = "en" | "hi" | "mr" | "hinglish";
+type AppMode = "personal" | "business" | "both";
+type Props = { userLabel: string; appMode: AppMode; language: Language; onModeChange: (mode: AppMode) => void; onLanguageChange: (language: Language) => void; onSignOut: () => void };
+
+const text = {
+  en: { profile: "Profile & settings", account: "Signed in account", workspace: "Workspace mode", language: "Language", personal: "Personal", business: "Business", both: "Both", signOut: "Sign out" },
+  hi: { profile: "प्रोफ़ाइल और सेटिंग्स", account: "लॉगिन अकाउंट", workspace: "वर्कस्पेस मोड", language: "भाषा", personal: "व्यक्तिगत", business: "व्यवसाय", both: "दोनों", signOut: "लॉग आउट" },
+  mr: { profile: "प्रोफाइल आणि सेटिंग्ज", account: "लॉगिन अकाउंट", workspace: "वर्कस्पेस मोड", language: "भाषा", personal: "वैयक्तिक", business: "व्यवसाय", both: "दोन्ही", signOut: "लॉग आउट" },
+  hinglish: { profile: "Profile & settings", account: "Logged-in account", workspace: "Workspace mode", language: "Language", personal: "Personal", business: "Business", both: "Dono", signOut: "Sign out" },
+} as const;
+
+export default function ProfilePanel({ userLabel, appMode, language, onModeChange, onLanguageChange, onSignOut }: Props) {
+  const copy = text[language];
+  return <section className="module-panel profile-panel"><p className="eyebrow">Account</p><h2>{copy.profile}</h2><div className="profile-card"><span className="profile-avatar">{userLabel.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase()}</span><div><strong>{userLabel || "Account"}</strong><small>{copy.account}</small></div></div><div className="settings-group"><strong>{copy.workspace}</strong><div className="settings-options">{(["personal", "business", "both"] as AppMode[]).map((mode) => <button type="button" key={mode} className={appMode === mode ? "selected" : ""} onClick={() => onModeChange(mode)}>{copy[mode]}</button>)}</div></div><div className="settings-group"><strong>{copy.language}</strong><div className="settings-options">{(["en", "hi", "mr", "hinglish"] as Language[]).map((value) => <button type="button" key={value} className={language === value ? "selected" : ""} onClick={() => onLanguageChange(value)}>{value === "hinglish" ? "Hinglish" : value === "en" ? "English" : value === "hi" ? "हिन्दी" : "मराठी"}</button>)}</div></div><button type="button" className="primary-button profile-signout" onClick={onSignOut}>{copy.signOut}</button></section>;
+}

@@ -1,0 +1,22 @@
+{
+	"mcpServers": {
+		"figma": {
+			"url": "https://mcp.figma.com/mcp",
+			"type": "http"
+		},
+		"playwright": {
+			"type": "stdio",
+			"command": "npx",
+			"args": ["@playwright/mcp@latest"]
+		},
+		"microsoftLearn": {
+			"url": "https://learn.microsoft.com/api/mcp",
+			"type": "http"
+		},
+		"my-mcp-server-f5248982": {
+			"type": "stdio",
+			"command": "microsoftLearn",
+			"args": []
+		}
+	}
+}

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">Daily Service Hisab</title>
+  <rect width="64" height="64" rx="12" fill="#17352B"/>
+  <rect x="10" y="10" width="44" height="44" rx="7" fill="#17352B" stroke="#F7FAF8" stroke-width="2"/>
+  <path d="M18 24h28M18 33h28M18 42h17" fill="none" stroke="#F7FAF8" stroke-width="3" stroke-linecap="round"/>
+  <path d="M25 17v35" fill="none" stroke="#F7FAF8" stroke-width="2" stroke-linecap="round" opacity="0.76"/>
+  <circle cx="43" cy="43" r="10" fill="#16784C" stroke="#F7FAF8" stroke-width="2.5"/>
+  <path d="M39 39h8M39 42h8M41 38c5 0 5 7-1 7h-2" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

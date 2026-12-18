@@ -1,0 +1,41 @@
+project_id = "daily-service-hisab"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+major_version = 17
+
+[db.migrations]
+enabled = true
+
+[db.seed]
+enabled = false
+
+[studio]
+enabled = true
+port = 54323
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://localhost:3000/auth/callback", "http://localhost:3000/**"]
+
+[auth.sms]
+enabled = true
+enable_confirmations = true
+
+# Keep external delivery disabled until real local provider credentials are configured.
+[auth.sms.twilio]
+enabled = false
+
+# Google OAuth needs a real Web OAuth client ID/secret before enabling.
+[auth.external.google]
+enabled = false
+# This is Google's callback to Supabase Auth, not the app's /auth/callback URL.
+redirect_uri = "http://127.0.0.1:54321/auth/v1/callback"

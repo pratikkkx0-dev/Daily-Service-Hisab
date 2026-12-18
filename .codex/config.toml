@@ -1,0 +1,12 @@
+[mcp_servers.figma]
+url = "https://mcp.figma.com/mcp"
+
+[mcp_servers.microsoftLearn]
+url = "https://learn.microsoft.com/api/mcp"
+
+[mcp_servers.my-mcp-server-f5248982]
+command = "microsoftLearn"
+
+[mcp_servers.playwright]
+command = "npx"
+args = ["@playwright/mcp@latest"]

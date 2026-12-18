@@ -1,0 +1,3 @@
+interface:
+  display_name: "Headroom context compression"
+  short_description: "Reduce LLM context tokens while preserving useful signal."

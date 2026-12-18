@@ -1,0 +1,12 @@
+{
+  "name": "Daily Service Hisab",
+  "short_name": "Hisab",
+  "description": "Personal and business accounting in one secure account.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f3f5ef",
+  "theme_color": "#17352b",
+  "icons": [
+    { "src": "/hisab-mark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
