@@ -2,6 +2,7 @@
 
 import {
   Bell,
+  Calendar,
   CircleUserRound,
   LayoutDashboard,
   Menu,
@@ -17,6 +18,7 @@ import BusinessModulesPanel from "@/dashboards/BusinessModulesPanel";
 import NotificationsPanel from "@/dashboards/NotificationsPanel";
 import ProfilePanel from "@/dashboards/ProfilePanel";
 import ReportsPanel from "@/dashboards/ReportsPanel";
+import MonthlyReportPanel from "@/dashboards/MonthlyReportPanel";
 
 type DashboardMode = "personal" | "business" | "both";
 type Language = "en" | "hi" | "mr" | "hinglish";
@@ -26,6 +28,7 @@ interface DashboardCopy {
   bills: string;
   expenses: string;
   reports: string;
+  monthlyReport: string;
   customers: string;
   products: string;
   invoices: string;
@@ -53,6 +56,7 @@ interface DashboardCopy {
 
 interface SampleDashboardProps {
   appMode: DashboardMode;
+  businessId: string | null;
   entryCopy: EntryCopy;
   copy: DashboardCopy;
   greeting: string;
@@ -69,10 +73,12 @@ interface SampleDashboardProps {
   onSignOut: () => void;
   onModeChange: (mode: DashboardMode) => void;
   onLanguageChange: (language: Language) => void;
+  onBusinessChange: (businessId: string | null) => void;
 }
 
 export default function SampleDashboard({
   appMode,
+  businessId,
   entryCopy,
   copy,
   greeting,
@@ -89,6 +95,7 @@ export default function SampleDashboard({
   onSignOut,
   onModeChange,
   onLanguageChange,
+  onBusinessChange,
 }: SampleDashboardProps) {
   const personal = appMode === "personal";
   const initials = userLabel
@@ -129,6 +136,10 @@ export default function SampleDashboard({
               <button type="button" className={`nav-item ${dashboardTab === "reports" ? "active" : ""}`} onClick={() => onTabChange("reports")}>
                 <TrendingUp size={19} />
                 {copy.reports}
+              </button>
+              <button type="button" className={`nav-item ${dashboardTab === "monthly-report" ? "active" : ""}`} onClick={() => onTabChange("monthly-report")}>
+                <Calendar size={19} />
+                {copy.monthlyReport}
               </button>
             </>
           ) : (
@@ -182,6 +193,8 @@ export default function SampleDashboard({
               <>
                 <button type="button" onClick={() => { onTabChange("expenses"); onClosePopovers(); }}><WalletCards size={18} />{copy.expenses}</button>
                 <button type="button" onClick={() => { onTabChange("records"); onClosePopovers(); }}><ReceiptText size={18} />{copy.records}</button>
+                <button type="button" onClick={() => { onTabChange("reports"); onClosePopovers(); }}><TrendingUp size={18} />{copy.reports}</button>
+                <button type="button" onClick={() => { onTabChange("monthly-report"); onClosePopovers(); }}><Calendar size={18} />{copy.monthlyReport}</button>
               </>
             ) : (
               <>
@@ -193,21 +206,22 @@ export default function SampleDashboard({
           </div>
         )}
         {notificationsOpen && (
-          <NotificationsPanel language={language} />
+          <NotificationsPanel language={language} appMode={appMode} businessId={businessId} />
         )}
 
         {error && <p className="error-message" role="alert">{error}</p>}
-        {dashboardTab === "reports" ? <ReportsPanel appMode={appMode} language={language} />
-          : dashboardTab === "customers" || dashboardTab === "products" || dashboardTab === "invoices" ? <BusinessModulesPanel view={dashboardTab} language={language} />
-            : dashboardTab === "profile" ? <ProfilePanel userLabel={userLabel} appMode={appMode} language={language} onModeChange={onModeChange} onLanguageChange={onLanguageChange} onSignOut={onSignOut} />
-              : <FinancialEntriesPanel appMode={appMode} dashboardTab={dashboardTab} copy={entryCopy} />}
+        {dashboardTab === "monthly-report" ? <MonthlyReportPanel appMode={appMode} language={language} businessId={businessId} />
+          : dashboardTab === "reports" ? <ReportsPanel appMode={appMode} language={language} businessId={businessId} />
+          : dashboardTab === "customers" || dashboardTab === "products" || dashboardTab === "invoices" ? <BusinessModulesPanel view={dashboardTab} language={language} businessId={businessId} />
+          : dashboardTab === "profile" ? <ProfilePanel userLabel={userLabel} appMode={appMode} language={language} businessId={businessId} onModeChange={onModeChange} onLanguageChange={onLanguageChange} onBusinessChange={onBusinessChange} onSignOut={onSignOut} />
+          : <FinancialEntriesPanel appMode={appMode} dashboardTab={dashboardTab} copy={entryCopy} businessId={businessId} />}
       </section>
 
       <nav className="bottom-nav" aria-label="Mobile navigation">
         <button type="button" className={dashboardTab === "home" ? "active" : ""} onClick={() => onTabChange("home")}><LayoutDashboard /><span>{copy.home}</span></button>
         <button type="button" className={dashboardTab === "expenses" || dashboardTab === "customers" ? "active" : ""} onClick={() => onTabChange(personal ? "expenses" : "customers")}>{personal ? <WalletCards /> : <UserRound />}<span>{personal ? copy.expenses : copy.customers}</span></button>
         <button type="button" className={`create-button ${dashboardTab === "sales" || (personal && dashboardTab === "expenses") ? "active" : ""}`} aria-label={copy.createNew} onClick={() => onTabChange(personal ? "expenses" : "sales")}><span>+</span></button>
-        <button type="button" className={dashboardTab === "records" || dashboardTab === "invoices" ? "active" : ""} onClick={() => onTabChange(personal ? "records" : "invoices")}><ReceiptText /><span>{copy.records}</span></button>
+        <button type="button" className={dashboardTab === "monthly-report" || dashboardTab === "records" || dashboardTab === "invoices" ? "active" : ""} onClick={() => onTabChange(personal ? "monthly-report" : "invoices")}><Calendar /><span>{personal ? copy.monthlyReport : copy.invoices}</span></button>
         <button type="button" className={dashboardTab === "profile" ? "active" : ""} onClick={() => onTabChange("profile")}><CircleUserRound /><span>{copy.profile}</span></button>
       </nav>
     </main>

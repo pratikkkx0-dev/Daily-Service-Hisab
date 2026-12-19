@@ -2,6 +2,7 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type FinancialEntryType = "income" | "expense";
 export type FinancialEntryMode = "personal" | "business";
 export type InvoiceStatus = "draft" | "sent" | "paid" | "overdue" | "cancelled";
+export type BusinessRole = "owner" | "admin" | "accountant" | "staff" | "viewer";
 
 export type FinancialEntry = {
   id: string;
@@ -12,6 +13,7 @@ export type FinancialEntry = {
   amount: number;
   occurred_on: string;
   created_at: string;
+  business_id: string | null;
 };
 
 export type Customer = {
@@ -23,6 +25,7 @@ export type Customer = {
   notes: string | null;
   created_at: string;
   updated_at: string;
+  business_id: string | null;
 };
 
 export type Product = {
@@ -35,6 +38,7 @@ export type Product = {
   active: boolean;
   created_at: string;
   updated_at: string;
+  business_id: string | null;
 };
 
 export type InvoiceItem = { description: string; quantity: number; unit_price: number };
@@ -54,14 +58,20 @@ export type Invoice = {
   notes: string | null;
   created_at: string;
   updated_at: string;
+  business_id: string | null;
 };
+
+export type Business = { id: string; owner_id: string; name: string; created_at: string };
+export type BusinessMember = { id: string; business_id: string; user_id: string; email?: string | null; role: BusinessRole; created_at: string };
 
 type Table<Row, Insert, Update> = { Row: Row; Insert: Insert; Update: Update; Relationships: [] };
 
 export type Database = {
   public: {
     Tables: {
-      customers: Table<Customer, Omit<Customer, "id" | "user_id" | "created_at" | "updated_at"> & Partial<Pick<Customer, "id" | "user_id" | "created_at" | "updated_at">>, Partial<Customer>>;
+      businesses: Table<Business, Omit<Business, "id" | "owner_id" | "created_at"> & Partial<Pick<Business, "id" | "owner_id" | "created_at">>, Partial<Business>>;
+      business_members: Table<BusinessMember, Omit<BusinessMember, "id" | "created_at" | "email"> & Partial<Pick<BusinessMember, "id" | "created_at">>, Partial<BusinessMember>>;
+      customers: Table<Customer, Omit<Customer, "id" | "user_id" | "created_at" | "updated_at" | "business_id"> & { business_id?: string | null } & Partial<Pick<Customer, "id" | "user_id" | "created_at" | "updated_at">>, Partial<Customer>>;
       financial_entries: Table<FinancialEntry, {
         id?: string;
         user_id?: string;
@@ -71,12 +81,19 @@ export type Database = {
         amount: number;
         occurred_on?: string;
         created_at?: string;
+        business_id?: string | null;
       }, Partial<FinancialEntry>>;
-      invoices: Table<Invoice, Omit<Invoice, "id" | "user_id" | "created_at" | "updated_at"> & Partial<Pick<Invoice, "id" | "user_id" | "created_at" | "updated_at">>, Partial<Invoice>>;
-      products: Table<Product, Omit<Product, "id" | "user_id" | "created_at" | "updated_at"> & Partial<Pick<Product, "id" | "user_id" | "created_at" | "updated_at">>, Partial<Product>>;
+      invoices: Table<Invoice, Omit<Invoice, "id" | "user_id" | "created_at" | "updated_at" | "business_id"> & { business_id?: string | null } & Partial<Pick<Invoice, "id" | "user_id" | "created_at" | "updated_at">>, Partial<Invoice>>;
+      products: Table<Product, Omit<Product, "id" | "user_id" | "created_at" | "updated_at" | "business_id"> & { business_id?: string | null } & Partial<Pick<Product, "id" | "user_id" | "created_at" | "updated_at">>, Partial<Product>>;
     };
     Views: Record<string, never>;
-    Functions: Record<string, never>;
+    Functions: {
+      create_business: { Args: { business_name: string }; Returns: string };
+      add_business_member_by_email: { Args: { p_business_id: string; p_email: string; p_role: BusinessRole }; Returns: string };
+      get_business_members: { Args: { p_business_id: string }; Returns: BusinessMember[] };
+      update_business_member_role: { Args: { p_business_id: string; p_user_id: string; p_role: Exclude<BusinessRole, "owner"> }; Returns: undefined };
+      remove_business_member: { Args: { p_business_id: string; p_user_id: string }; Returns: undefined };
+    };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
   };

@@ -33,8 +33,11 @@ const copy: EntryCopy = {
   deleteFailed: "Could not delete this entry.",
   deleteConfirm: "Delete this financial entry?",
   recentIncome: "Loaded income",
-  recentExpenses: "Loaded expenses",
-};
+    recentExpenses: "Loaded expenses",
+    totalIncome: "Total Income",
+    totalExpense: "Total Expense",
+    balance: "Balance",
+  };
 
 function makeEntry(overrides: Partial<FinancialEntry> = {}): FinancialEntry {
   return {
@@ -46,13 +49,14 @@ function makeEntry(overrides: Partial<FinancialEntry> = {}): FinancialEntry {
     amount: 125.5,
     occurred_on: "2026-12-15",
     created_at: "2026-12-15T12:00:00.000Z",
+    business_id: null,
     ...overrides,
   };
 }
 
 function makeQuery(result: { data: unknown; error: { message: string } | null }) {
   const query: Record<string, unknown> = {};
-  for (const method of ["select", "order", "range", "eq", "or", "insert", "update", "delete"]) {
+  for (const method of ["select", "order", "range", "eq", "is", "or", "insert", "update", "delete"]) {
     query[method] = vi.fn(() => query);
   }
   query.single = vi.fn(() => Promise.resolve(result));
@@ -109,6 +113,7 @@ describe("FinancialEntriesPanel", () => {
       description: "Tea",
       amount: 12.5,
       occurred_on: "2026-12-16",
+      business_id: null,
     });
     expect(await screen.findByText("Tea")).toBeTruthy();
   });

@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { FinancialEntry, FinancialEntryMode, FinancialEntryType } from "@/lib/supabase/database.types";
 
 type Language = "en" | "hi" | "mr" | "hinglish";
-type Props = { appMode: FinancialEntryMode | "both"; language: Language };
+type Props = { appMode: FinancialEntryMode | "both"; language: Language; businessId?: string | null };
 
 const copy = {
   en: { title: "Reports", from: "From", to: "To", mode: "Mode", all: "All", income: "Income", expense: "Expense", apply: "Apply filters", incomeTotal: "Income", expenseTotal: "Expenses", net: "Net", export: "Export CSV", loading: "Loading report...", empty: "No entries in this period.", failed: "Could not load the report.", personal: "Personal", business: "Business" },
@@ -18,7 +18,7 @@ const copy = {
 const currency = (value: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(value);
 const dateValue = (date: Date) => date.toISOString().slice(0, 10);
 
-export default function ReportsPanel({ appMode, language }: Props) {
+export default function ReportsPanel({ appMode, language, businessId = null }: Props) {
   const text = copy[language];
   const now = new Date();
   const [from, setFrom] = useState(dateValue(new Date(now.getFullYear(), now.getMonth(), 1)));
@@ -33,15 +33,20 @@ export default function ReportsPanel({ appMode, language }: Props) {
   const load = useCallback(async () => {
     setLoading(true); setError("");
     try {
+      if (appMode === "business" && !businessId) { setEntries([]); return; }
       let query = createClient().from("financial_entries").select("*").gte("occurred_on", from).lte("occurred_on", to).order("occurred_on", { ascending: false });
       if (mode !== "all") query = query.eq("entry_mode", mode);
       if (type !== "all") query = query.eq("entry_type", type);
+      if (appMode === "personal") query = query.is("business_id", null);
+      else if (appMode === "business" && businessId) query = query.eq("business_id", businessId);
+      else if (businessId) query = query.or(`business_id.is.null,business_id.eq.${businessId}`);
+      else query = query.is("business_id", null);
       const result = await query;
       if (result.error) throw result.error;
       setEntries(result.data ?? []);
     } catch { setEntries([]); setError(text.failed); }
     finally { setLoading(false); }
-  }, [from, mode, text.failed, to, type]);
+  }, [appMode, businessId, from, mode, text.failed, to, type]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => { void load(); }, 0);

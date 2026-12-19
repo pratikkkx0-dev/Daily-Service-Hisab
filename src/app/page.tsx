@@ -48,7 +48,7 @@ const copy = {
     authLogin: "Log in", authSignup: "Create your account", welcomeBack: "Welcome back", createAccount: "Create account", signupDetail: "Keep personal expenses and business accounts in one secure account.", mobile: "Mobile number", name: "Full name", mobileEmail: "Mobile number or email", password: "Password", forgot: "Forgot password?", newAccount: "Create a new account", loginExisting: "Already have an account? Log in",
     phoneVerification: "Phone verification", otpSent: "An OTP was sent to +91 {{phone}}.", verify: "Verify and continue", resend: "Resend OTP", otpErrorLength: "Enter the 6-digit OTP",
     chooseWorkspace: "Choose workspace", chooseMode: "Which mode would you like to use?", modeHint: "You can add or switch modes later.", personalDetail: "Expenses, bills and daily services", businessDetail: "Customers, sales, stock and invoices", bothDetail: "Personal and business accounting", openWorkspace: "Open workspace",
-    dashboard: "Dashboard", bills: "Bills", expenses: "Expenses", reports: "Reports", customers: "Customers", products: "Products", invoices: "Invoices", verified: "Account", goodMorning: "Good morning", personalTitle: "Personal Hisab", workspaceTitle: "Your Workspace", thisMonth: "This month", entries: "No entries yet", pendingBills: "Pending bills", dueSoon: "No bills due", todaysSales: "Today's sales", yesterday: "No sales yet", pendingDues: "Pending dues", customerCount: "No pending dues", recentEntries: "Recent entries", recentInvoices: "Recent invoices", emptyEntries: "No financial entries yet", viewAll: "View all", addExpense: "Add expense", addService: "Add service", newSale: "New sale", addCustomer: "Add customer", home: "Home", records: "Records", profile: "Profile", signOut: "Sign out", createNew: "Create new", openMenu: "Open menu", notifications: "Notifications",
+    dashboard: "Dashboard", bills: "Bills", expenses: "Expenses", reports: "Reports", monthlyReport: "Monthly Report", customers: "Customers", products: "Products", invoices: "Invoices", verified: "Account", goodMorning: "Good morning", personalTitle: "Personal Hisab", workspaceTitle: "Your Workspace", thisMonth: "This month", entries: "No entries yet", pendingBills: "Pending bills", dueSoon: "No bills due", todaysSales: "Today's sales", yesterday: "No sales yet", pendingDues: "Pending dues", customerCount: "No pending dues", recentEntries: "Recent entries", recentInvoices: "Recent invoices", emptyEntries: "No financial entries yet", viewAll: "View all", addExpense: "Add expense", addService: "Add service", newSale: "New sale", addCustomer: "Add customer", home: "Home", records: "Records", profile: "Profile", signOut: "Sign out", createNew: "Create new", openMenu: "Open menu", notifications: "Notifications",
   },
   hi: {
     start: "शुरू करें", login: "पहले से अकाउंट है? लॉगिन करें", title: "व्यक्तिगत और व्यवसाय का हिसाब, एक ही जगह", continue: "आगे बढ़ें", otp: "अपना मोबाइल नंबर सत्यापित करें", google: "Google से आगे बढ़ें",
@@ -56,7 +56,7 @@ const copy = {
     authLogin: "लॉगिन करें", authSignup: "अपना अकाउंट बनाएँ", welcomeBack: "वापसी पर स्वागत है", createAccount: "अकाउंट बनाएँ", signupDetail: "Personal और Business हिसाब के लिए एक सुरक्षित अकाउंट।", mobile: "मोबाइल नंबर", name: "पूरा नाम", mobileEmail: "मोबाइल नंबर या ईमेल", password: "पासवर्ड", forgot: "पासवर्ड भूल गए?", newAccount: "नया अकाउंट बनाएँ", loginExisting: "पहले से अकाउंट है? लॉगिन करें",
     phoneVerification: "मोबाइल सत्यापन", otpSent: "+91 {{phone}} पर OTP भेजा गया है।", verify: "सत्यापित करके आगे बढ़ें", resend: "OTP फिर से भेजें", otpErrorLength: "कृपया 6 अंकों का OTP दर्ज करें",
     chooseWorkspace: "Workspace चुनें", chooseMode: "आप कौन सा mode रखना चाहते हैं?", modeHint: "आप बाद में दोनों mode जोड़ या बदल सकते हैं।", personalDetail: "खर्च, bills और रोज़मर्रा की सेवाएँ", businessDetail: "ग्राहक, बिक्री, stock और invoices", bothDetail: "Personal और Business हिसाब दोनों", openWorkspace: "Workspace खोलें",
-    dashboard: "डैशबोर्ड", bills: "बिल", expenses: "खर्च", reports: "रिपोर्ट", customers: "ग्राहक", products: "उत्पाद", invoices: "बिल / चालान", verified: "अकाउंट", goodMorning: "नमस्ते", personalTitle: "व्यक्तिगत हिसाब", workspaceTitle: "आपका वर्कस्पेस", thisMonth: "इस महीने", entries: "अभी कोई एंट्री नहीं", pendingBills: "बकाया बिल", dueSoon: "कोई बिल बाकी नहीं", todaysSales: "आज की बिक्री", yesterday: "अभी कोई बिक्री नहीं", pendingDues: "बकाया रकम", customerCount: "कोई बकाया नहीं", recentEntries: "हाल के हिसाब", recentInvoices: "हाल के चालान", emptyEntries: "अभी कोई वित्तीय एंट्री नहीं", viewAll: "सभी देखें", addExpense: "खर्च जोड़ें", addService: "सेवा जोड़ें", newSale: "नई बिक्री", addCustomer: "ग्राहक जोड़ें", home: "मुख्य पृष्ठ", records: "रिकॉर्ड", profile: "प्रोफ़ाइल", signOut: "लॉग आउट", createNew: "नया जोड़ें", openMenu: "मेन्यू खोलें", notifications: "सूचनाएँ",
+    dashboard: "डैशबोर्ड", bills: "बिल", expenses: "खर्च", reports: "रिपोर्ट", monthlyReport: "मासिक रिपोर्ट", customers: "ग्राहक", products: "उत्पाद", invoices: "बिल / चालान", verified: "अकाउंट", goodMorning: "नमस्ते", personalTitle: "व्यक्तिगत हिसाब", workspaceTitle: "आपका वर्कस्पेस", thisMonth: "इस महीने", entries: "अभी कोई एंट्री नहीं", pendingBills: "बकाया बिल", dueSoon: "कोई बिल बाकी नहीं", todaysSales: "आज की बिक्री", yesterday: "अभी कोई बिक्री नहीं", pendingDues: "बकाया रकम", customerCount: "कोई बकाया नहीं", recentEntries: "हाल के हिसाब", recentInvoices: "हाल के चालान", emptyEntries: "अभी कोई वित्तीय एंट्री नहीं", viewAll: "सभी देखें", addExpense: "खर्च जोड़ें", addService: "सेवा जोड़ें", newSale: "नई बिक्री", addCustomer: "ग्राहक जोड़ें", home: "मुख्य पृष्ठ", records: "रिकॉर्ड", profile: "प्रोफ़ाइल", signOut: "लॉग आउट", createNew: "नया जोड़ें", openMenu: "मेन्यू खोलें", notifications: "सूचनाएँ",
   },
   hinglish: {
     start: "Shuru karo", login: "Pehle se account hai? Login karo", title: "Personal aur business ka hisab, ek hi jagah", continue: "Aage badho", otp: "Apna mobile number verify karo", google: "Google se continue karo",
@@ -64,7 +64,7 @@ const copy = {
     authLogin: "Login karo", authSignup: "Apna account banao", welcomeBack: "Dobara welcome!", createAccount: "Account banayein", signupDetail: "Personal aur Business hisab ke liye ek secure account.", mobile: "Mobile number", name: "Pura naam", mobileEmail: "Mobile number ya email", password: "Password", forgot: "Password bhool gaye?", newAccount: "Naya account banayein", loginExisting: "Pehle se account hai? Login karo",
     phoneVerification: "Mobile verification", otpSent: "+91 {{phone}} par OTP bheja gaya hai.", verify: "Verify karke aage badho", resend: "OTP dobara bhejein", otpErrorLength: "Please 6 digit OTP enter karo",
     chooseWorkspace: "Workspace chunein", chooseMode: "Aap kis mode mein jaana chahte hain?", modeHint: "Aap baad mein bhi dono modes add ya switch kar sakte hain.", personalDetail: "Kharcha, bills aur daily services", businessDetail: "Customers, sales, stock aur invoices", bothDetail: "Personal aur Business dono hisab", openWorkspace: "Workspace kholo",
-    dashboard: "Dashboard", bills: "Bills", expenses: "Expenses", reports: "Reports", customers: "Customers", products: "Products", invoices: "Invoices", verified: "Account", goodMorning: "Good morning", personalTitle: "Personal Hisab", workspaceTitle: "Aapka Workspace", thisMonth: "Is month", entries: "Abhi koi entry nahi", pendingBills: "Pending bills", dueSoon: "Koi bill baaki nahi", todaysSales: "Aaj ki sales", yesterday: "Abhi koi sale nahi", pendingDues: "Pending dues", customerCount: "Koi dues nahi", recentEntries: "Recent entries", recentInvoices: "Recent invoices", emptyEntries: "Abhi koi financial entry nahi", viewAll: "Sab dekhein", addExpense: "Expense add karein", addService: "Service add karein", newSale: "New sale", addCustomer: "Customer add karein", home: "Home", records: "Records", profile: "Profile", signOut: "Sign out", createNew: "Naya banayein", openMenu: "Menu kholo", notifications: "Notifications",
+    dashboard: "Dashboard", bills: "Bills", expenses: "Expenses", reports: "Reports", monthlyReport: "Monthly Report", customers: "Customers", products: "Products", invoices: "Invoices", verified: "Account", goodMorning: "Good morning", personalTitle: "Personal Hisab", workspaceTitle: "Aapka Workspace", thisMonth: "Is month", entries: "Abhi koi entry nahi", pendingBills: "Pending bills", dueSoon: "Koi bill baaki nahi", todaysSales: "Aaj ki sales", yesterday: "Abhi koi sale nahi", pendingDues: "Pending dues", customerCount: "Koi dues nahi", recentEntries: "Recent entries", recentInvoices: "Recent invoices", emptyEntries: "Abhi koi financial entry nahi", viewAll: "Sab dekhein", addExpense: "Expense add karein", addService: "Service add karein", newSale: "New sale", addCustomer: "Customer add karein", home: "Home", records: "Records", profile: "Profile", signOut: "Sign out", createNew: "Naya banayein", openMenu: "Menu kholo", notifications: "Notifications",
   },
   mr: {
     start: "सुरू करा", login: "आधीच अकाउंट आहे? लॉगिन करा", title: "वैयक्तिक आणि व्यवसायाचा हिसाब, एकाच ठिकाणी.", continue: "पुढे जा", otp: "तुमचा मोबाइल नंबर सत्यापित करा", google: "Google वरून पुढे जा",
@@ -72,22 +72,22 @@ const copy = {
     authLogin: "लॉगिन करा", authSignup: "तुमचे अकाउंट तयार करा", welcomeBack: "पुन्हा स्वागत आहे", createAccount: "अकाउंट तयार करा", signupDetail: "Personal आणि Business हिसाबासाठी एक सुरक्षित अकाउंट.", mobile: "मोबाइल नंबर", name: "पूर्ण नाव", mobileEmail: "मोबाइल नंबर किंवा ईमेल", password: "पासवर्ड", forgot: "पासवर्ड विसरलात?", newAccount: "नवीन अकाउंट तयार करा", loginExisting: "आधीच अकाउंट आहे? लॉगिन करा",
     phoneVerification: "मोबाइल सत्यापन", otpSent: "+91 {{phone}} वर OTP पाठवला आहे.", verify: "सत्यापित करून पुढे जा", resend: "OTP पुन्हा पाठवा", otpErrorLength: "कृपया 6 अंकी OTP टाका",
     chooseWorkspace: "Workspace निवडा", chooseMode: "तुम्हाला कोणता mode वापरायचा आहे?", modeHint: "तुम्ही नंतर दोन्ही mode जोडू किंवा बदलू शकता.", personalDetail: "खर्च, bills आणि रोजच्या सेवा", businessDetail: "ग्राहक, विक्री, stock आणि invoices", bothDetail: "Personal आणि Business हिसाब दोन्ही", openWorkspace: "Workspace उघडा",
-    dashboard: "डॅशबोर्ड", bills: "बिले", expenses: "खर्च", reports: "अहवाल", customers: "ग्राहक", products: "उत्पादने", invoices: "बिले / पावत्या", verified: "अकाउंट", goodMorning: "नमस्कार", personalTitle: "वैयक्तिक हिसाब", workspaceTitle: "तुमचा वर्कस्पेस", thisMonth: "या महिन्यात", entries: "अजून नोंदी नाहीत", pendingBills: "थकीत बिले", dueSoon: "थकीत बिल नाही", todaysSales: "आजची विक्री", yesterday: "अजून विक्री नाही", pendingDues: "थकबाकी रक्कम", customerCount: "थकबाकी नाही", recentEntries: "अलीकडच्या नोंदी", recentInvoices: "अलीकडच्या पावत्या", emptyEntries: "अजून आर्थिक नोंदी नाहीत", viewAll: "सर्व पहा", addExpense: "खर्च जोडा", addService: "सेवा जोडा", newSale: "नवीन विक्री", addCustomer: "ग्राहक जोडा", home: "मुख्यपृष्ठ", records: "नोंदी", profile: "प्रोफाइल", signOut: "लॉग आउट", createNew: "नवीन तयार करा", openMenu: "मेनू उघडा", notifications: "सूचना",
+    dashboard: "डॅशबोर्ड", bills: "बिले", expenses: "खर्च", reports: "अहवाल", monthlyReport: "महिनावारी अहवाल", customers: "ग्राहक", products: "उत्पादने", invoices: "बिले / पावत्या", verified: "अकाउंट", goodMorning: "नमस्कार", personalTitle: "वैयक्तिक हिसाब", workspaceTitle: "तुमचा वर्कस्पेस", thisMonth: "या महिन्यात", entries: "अजून नोंदी नाहीत", pendingBills: "थकीत बिले", dueSoon: "थकीत बिल नाही", todaysSales: "आजची विक्री", yesterday: "अजून विक्री नाही", pendingDues: "थकबाकी रक्कम", customerCount: "थकबाकी नाही", recentEntries: "अलीकडच्या नोंदी", recentInvoices: "अलीकडच्या पावत्या", emptyEntries: "अजून आर्थिक नोंदी नाहीत", viewAll: "सर्व पहा", addExpense: "खर्च जोडा", addService: "सेवा जोडा", newSale: "नवीन विक्री", addCustomer: "ग्राहक जोडा", home: "मुख्यपृष्ठ", records: "नोंदी", profile: "प्रोफाइल", signOut: "लॉग आउट", createNew: "नवीन तयार करा", openMenu: "मेनू उघडा", notifications: "सूचना",
   },
 };
 
 const entryCopy: Record<Language, EntryCopy> = {
   en: {
-    addExpense: "Add expense", addIncome: "Add income", income: "Income", expense: "Expense", description: "Description", amount: "Amount", date: "Date", type: "Type", mode: "Account", personal: "Personal", business: "Business", save: "Save entry", cancel: "Cancel", edit: "Edit", delete: "Delete", loading: "Loading...", loadMore: "Load more", retry: "Retry", noEntries: "No matching entries yet.", recentEntries: "Recent entries", loadFailed: "Could not load financial entries. Please try again.", saveFailed: "Could not save this entry. Please check the values and try again.", deleteFailed: "Could not delete this entry. Please try again.", deleteConfirm: "Delete this financial entry?", recentIncome: "Loaded income", recentExpenses: "Loaded expenses",
+    addExpense: "Add expense", addIncome: "Add income", income: "Income", expense: "Expense", description: "Description", amount: "Amount", date: "Date", type: "Type", mode: "Account", personal: "Personal", business: "Business", save: "Save entry", cancel: "Cancel", edit: "Edit", delete: "Delete", loading: "Loading...", loadMore: "Load more", retry: "Retry", noEntries: "No matching entries yet.", recentEntries: "Recent entries", loadFailed: "Could not load financial entries. Please try again.", saveFailed: "Could not save this entry. Please check the values and try again.", deleteFailed: "Could not delete this entry. Please try again.", deleteConfirm: "Are you sure you want to delete this entry?", recentIncome: "Loaded income", recentExpenses: "Loaded expenses", totalIncome: "Total Income", totalExpense: "Total Expense", balance: "Balance",
   },
   hi: {
-    addExpense: "खर्च जोड़ें", addIncome: "आय जोड़ें", income: "आय", expense: "खर्च", description: "विवरण", amount: "रकम", date: "तारीख", type: "प्रकार", mode: "खाता", personal: "व्यक्तिगत", business: "व्यवसाय", save: "एंट्री सेव करें", cancel: "रद्द करें", edit: "बदलें", delete: "हटाएँ", loading: "लोड हो रहा है...", loadMore: "और देखें", retry: "फिर कोशिश करें", noEntries: "अभी कोई एंट्री नहीं है।", recentEntries: "हाल की एंट्री", loadFailed: "वित्तीय एंट्री लोड नहीं हो सकीं। फिर कोशिश करें।", saveFailed: "एंट्री सेव नहीं हुई। विवरण जाँचकर फिर कोशिश करें।", deleteFailed: "एंट्री हटाई नहीं जा सकी। फिर कोशिश करें।", deleteConfirm: "यह वित्तीय एंट्री हटाएँ?", recentIncome: "लोड की गई आय", recentExpenses: "लोड किए गए खर्च",
+    addExpense: "खर्च जोड़ें", addIncome: "आय जोड़ें", income: "आय", expense: "खर्च", description: "विवरण", amount: "रकम", date: "तारीख", type: "प्रकार", mode: "खाता", personal: "व्यक्तिगत", business: "व्यवसाय", save: "एंट्री सेव करें", cancel: "रद्द करें", edit: "बदलें", delete: "हटाएँ", loading: "लोड हो रहा है...", loadMore: "और देखें", retry: "फिर कोशिश करें", noEntries: "अभी कोई एंट्री नहीं है।", recentEntries: "हाल की एंट्री", loadFailed: "वित्तीय एंट्री लोड नहीं हो सकीं। फिर कोशिश करें।", saveFailed: "एंट्री सेव नहीं हुई। विवरण जाँचकर फिर कोशिश करें।", deleteFailed: "एंट्री हटाई नहीं जा सकी। फिर कोशिश करें।", deleteConfirm: "क्या आप इस एंट्री को हटाना चाहते हैं?", recentIncome: "लोड की गई आय", recentExpenses: "लोड किए गए खर्च", totalIncome: "कुल आय", totalExpense: "कुल खर्च", balance: "बैलेंस",
   },
   hinglish: {
-    addExpense: "Expense add karein", addIncome: "Income add karein", income: "Income", expense: "Expense", description: "Details", amount: "Amount", date: "Date", type: "Type", mode: "Account", personal: "Personal", business: "Business", save: "Entry save karein", cancel: "Cancel", edit: "Edit", delete: "Delete", loading: "Load ho raha hai...", loadMore: "Aur dekhein", retry: "Dobara try karein", noEntries: "Abhi koi matching entry nahi hai.", recentEntries: "Recent entries", loadFailed: "Financial entries load nahi hui. Dobara try karein.", saveFailed: "Entry save nahi hui. Details check karke dobara try karein.", deleteFailed: "Entry delete nahi hui. Dobara try karein.", deleteConfirm: "Yeh financial entry delete karein?", recentIncome: "Loaded income", recentExpenses: "Loaded expenses",
+    addExpense: "Expense add karein", addIncome: "Income add karein", income: "Income", expense: "Expense", description: "Details", amount: "Amount", date: "Date", type: "Type", mode: "Account", personal: "Personal", business: "Business", save: "Entry save karein", cancel: "Cancel", edit: "Edit", delete: "Delete", loading: "Load ho raha hai...", loadMore: "Aur dekhein", retry: "Dobara try karein", noEntries: "Abhi koi matching entry nahi hai.", recentEntries: "Recent entries", loadFailed: "Financial entries load nahi hui. Dobara try karein.", saveFailed: "Entry save nahi hui. Details check karke dobara try karein.", deleteFailed: "Entry delete nahi hui. Dobara try karein.", deleteConfirm: "Kya aap is entry ko delete karna chahte hain?", recentIncome: "Loaded income", recentExpenses: "Loaded expenses", totalIncome: "Total Income", totalExpense: "Total Expense", balance: "Balance",
   },
   mr: {
-    addExpense: "खर्च जोडा", addIncome: "उत्पन्न जोडा", income: "उत्पन्न", expense: "खर्च", description: "तपशील", amount: "रक्कम", date: "तारीख", type: "प्रकार", mode: "खाते", personal: "वैयक्तिक", business: "व्यवसाय", save: "नोंद जतन करा", cancel: "रद्द करा", edit: "बदला", delete: "हटवा", loading: "लोड होत आहे...", loadMore: "आणखी पहा", retry: "पुन्हा प्रयत्न करा", noEntries: "अजून जुळणाऱ्या नोंदी नाहीत.", recentEntries: "अलीकडील नोंदी", loadFailed: "आर्थिक नोंदी लोड झाल्या नाहीत. पुन्हा प्रयत्न करा.", saveFailed: "नोंद जतन झाली नाही. तपशील तपासून पुन्हा प्रयत्न करा.", deleteFailed: "नोंद हटवता आली नाही. पुन्हा प्रयत्न करा.", deleteConfirm: "ही आर्थिक नोंद हटवायची?", recentIncome: "लोड केलेले उत्पन्न", recentExpenses: "लोड केलेला खर्च",
+    addExpense: "खर्च जोडा", addIncome: "उत्पन्न जोडा", income: "उत्पन्न", expense: "खर्च", description: "तपशील", amount: "रक्कम", date: "तारीख", type: "प्रकार", mode: "खाते", personal: "वैयक्तिक", business: "व्यवसाय", save: "नोंद जतन करा", cancel: "रद्द करा", edit: "बदला", delete: "हटवा", loading: "लोड होत आहे...", loadMore: "आणखी पहा", retry: "पुन्हा प्रयत्न करा", noEntries: "अजून जुळणाऱ्या नोंदी नाहीत.", recentEntries: "अलीकडील नोंदी", loadFailed: "आर्थिक नोंदी लोड झाल्या नाहीत. पुन्हा प्रयत्न करा.", saveFailed: "नोंद जतन झाली नाही. तपशील तपासून पुन्हा प्रयत्न करा.", deleteFailed: "नोंद हटवता आली नाही. पुन्हा प्रयत्न करा.", deleteConfirm: "तुम्ही ही नोंद हटवायचा? (प्रयत्न करा)", recentIncome: "लोड केलेले उत्पन्न", recentExpenses: "लोड केलेला खर्च", totalIncome: "एकूण उत्पन्न", totalExpense: "एकूण खर्च", balance: "आय",
   },
 };
 
@@ -98,6 +98,7 @@ export default function Page() {
   const [authMode, setAuthMode] = useState<AuthMode>("login");
   const [loginMethod, setLoginMethod] = useState<"password" | "otp">("otp");
   const [appMode, setAppMode] = useState<AppMode>("personal");
+  const [businessId, setBusinessId] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [error, setError] = useState("");
@@ -130,8 +131,10 @@ export default function Page() {
     const timer = window.setTimeout(() => {
       const savedLanguage = window.localStorage.getItem("dsh-language") as Language | null;
       const savedMode = window.localStorage.getItem("dsh-mode") as AppMode | null;
+      const savedBusinessId = window.localStorage.getItem("dsh-business-id");
       if (savedLanguage && ["en", "hi", "mr", "hinglish"].includes(savedLanguage)) setLanguage(savedLanguage);
       if (savedMode && ["personal", "business", "both"].includes(savedMode)) setAppMode(savedMode);
+      if (savedBusinessId) setBusinessId(savedBusinessId);
     }, 0);
     return () => window.clearTimeout(timer);
   }, []);
@@ -144,6 +147,11 @@ export default function Page() {
   useEffect(() => {
     window.localStorage.setItem("dsh-mode", appMode);
   }, [appMode]);
+
+  useEffect(() => {
+    if (businessId) window.localStorage.setItem("dsh-business-id", businessId);
+    else window.localStorage.removeItem("dsh-business-id");
+  }, [businessId]);
 
   useEffect(() => {
     if (!isSupabaseConfigured()) return;
@@ -161,7 +169,8 @@ export default function Page() {
         setScreen("welcome");
       } else if (event === "SIGNED_IN" && session?.user) {
         setUserLabel(session.user.user_metadata.full_name || session.user.email || session.user.phone || "Account");
-        setScreen("modes");
+        const provider = session.user.app_metadata?.provider;
+        setScreen(provider === "google" ? "dashboard" : "modes");
       }
     });
     return () => {
@@ -309,6 +318,7 @@ export default function Page() {
     return (
       <SampleDashboard
         appMode={appMode}
+        businessId={businessId}
         entryCopy={entryCopy[language]}
         copy={t}
         greeting={getTimeGreeting(currentHour, language)}
@@ -318,7 +328,11 @@ export default function Page() {
         notificationsOpen={notificationsOpen}
         error={error}
         language={language}
-        onTabChange={setDashboardTab}
+        onTabChange={(tab) => {
+          setDashboardTab(tab);
+          setMenuOpen(false);
+          setNotificationsOpen(false);
+        }}
         onMenuToggle={() => {
           setMenuOpen((value) => !value);
           setNotificationsOpen(false);
@@ -341,6 +355,7 @@ export default function Page() {
         }}
         onModeChange={(mode) => { setAppMode(mode); setDashboardTab("home"); }}
         onLanguageChange={setLanguage}
+        onBusinessChange={setBusinessId}
       />
     );
   }

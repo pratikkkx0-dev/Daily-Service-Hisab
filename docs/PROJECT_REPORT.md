@@ -1,20 +1,19 @@
-# Daily Service Hisab — BCA Project Report Draft
+# Daily Service Hisab
 
 > **Submission draft.** Replace all bracketed fields with your real details. Confirm your college's report format, page limit, declaration wording, and citation style with your project guide. This report describes the repository as it exists now; it does not present proposed modules as completed features.
 
 ## Cover page
 
-**DAILY SERVICE HISAB**  
+**DAILY SERVICE HISAB**
 *A Web Application for Personal and Small-Business Income and Expense Tracking*
 
 Project report submitted in partial fulfilment of the requirements for the degree of **Bachelor of Computer Applications (BCA)**
 
-- Submitted by: **[Student name]**
-- Enrollment/Roll number: **[Number]**
-- Project guide: **[Guide name and designation]**
-- Department: **[Department name]**
-- Institution: **[College/University name]**
-- Academic year: **[Year–Year]**
+- Submitted by: **[Pratik Rajaram Jadhav]**
+- Enrollment/Roll number: **[2024077061]**
+- Department: **[Bachelor of Computer Application]**
+- Institution: **[Shivraj Collag of Arts & Commerce and D.S. Kadam Science Collage, Gadhinglaj]**
+- Academic year: **[2023–2027]**
 
 ## Certificate (college-approved wording required)
 
@@ -38,9 +37,9 @@ I would like to thank **[project guide]**, the faculty of **[department/institut
 
 Small households and service-oriented businesses often record money received and spent in paper notebooks or scattered spreadsheets. These approaches can make it difficult to retrieve a dated transaction, separate personal and business records, and maintain a consistent account of income and expenses. **Daily Service Hisab** is a responsive web application intended to make this basic record-keeping workflow accessible from a browser.
 
-The current implementation uses Next.js and TypeScript for the client interface and Supabase Auth/PostgreSQL for authentication and persistence. An authenticated user can manage financial entries containing a description, positive amount, date, entry type (income or expense), and mode (personal or business), along with customers, products/services, and invoices containing editable line items. Reports support selectable date ranges, summaries, and CSV export. Database row-level security policies restrict each authenticated user to their own records. The interface includes English, Hindi, Marathi, and Hinglish copy.
+The current implementation uses Next.js and TypeScript for the interactive interface and Supabase Auth/PostgreSQL for authentication and persistence. An authenticated user can manage financial entries containing a description, positive amount, date, entry type (income or expense), and mode (personal or business), as well as customers, products/services, and invoices containing editable line items. Business workspaces support member roles; database row-level security scopes personal records to their owner and business records to workspace membership and role. Reports support date ranges, monthly summaries, and CSV export. The interface includes English, Hindi, Marathi, and Hinglish copy.
 
-This report documents the implemented ledger and lightweight service-business modules, their architecture, database design, setup, and known limitations. Invoice PDF/print templates, multi-user business roles, tax/statutory accounting, and production provider verification remain outside the current scope.
+This report documents the implemented ledger and lightweight service-business modules, including workspace membership and print-friendly invoice output, together with their architecture, database design, setup, and limitations. Tax/statutory accounting, provider verification, and production deployment remain outside the verified scope.
 
 **Keywords:** Web application, bookkeeping, income and expenses, PostgreSQL, Supabase, Next.js, row-level security.
 
@@ -79,9 +78,9 @@ The project addresses the following bounded problem: a user needs a straightforw
 
 ### 1.4 Scope
 
-**Implemented in this repository:** authentication flows wired to Supabase; mode selection; financial entry CRUD; customer/product/invoice CRUD; invoice line items and statuses; date-range reports; CSV export; due-invoice notifications; per-user RLS; mode/type filtering; date ordering; pagination/load-more; responsive UI; translated copy.
+**Implemented in this repository:** authentication flows wired to Supabase; mode selection; financial entry CRUD; customer/product/invoice CRUD; invoice line items, statuses, and print view; date-range and monthly reports; CSV export; due-invoice notifications; business workspace membership and role-aware RLS; mode/type filtering; date ordering; pagination/load-more; responsive UI; translated copy.
 
-**Outside the current implemented scope:** supplier records; invoice PDF/print templates; multi-user business roles; tax/statutory accounting; production deployment and live SMS/OAuth provider verification.
+**Outside the current implemented scope:** supplier records; tax/statutory accounting; payment processing; verified production deployment and live SMS/OAuth provider behavior.
 
 ### 1.5 Existing and proposed system
 
@@ -105,7 +104,7 @@ The existing manual approach may use notebooks or general-purpose spreadsheets. 
 
 ### 2.2 Non-functional requirements
 
-- **Security:** authenticated access and per-user row-level security for the financial entry table.
+- **Security:** authenticated access and row-level security for personal ownership and business membership/role boundaries.
 - **Usability:** common entry operations are presented in a responsive web interface; the interface includes multiple Indian-language options.
 - **Data integrity:** the database validates entry type, mode, non-empty description, description length, positive amount, date, and ownership.
 - **Maintainability:** TypeScript types, SQL migrations, and separation into app, dashboard, and Supabase client modules.
@@ -132,15 +131,16 @@ The existing manual approach may use notebooks or general-purpose spreadsheets. 
 
 ### 3.1 Architecture
 
-The browser renders a Next.js/React interface. Supabase Auth manages sessions. The browser Supabase client reads and writes the `financial_entries` table; PostgreSQL constraints and RLS enforce data rules. Server-side Supabase helpers and the auth callback support server/session flows. The high-level architecture and user flow are in [DIAGRAMS.md](./DIAGRAMS.md).
+The browser renders a Next.js/React interface. Supabase Auth manages sessions. The browser Supabase client reads and writes the ledger and business tables; PostgreSQL constraints and RLS enforce data rules. Server-side Supabase helpers, session-refresh proxy, and the auth callback support session flows. The high-level architecture and user flow are in [DIAGRAMS.md](./DIAGRAMS.md).
 
 ### 3.2 Main modules
 
 1. **Authentication:** OTP, password, Google OAuth, and reset flow entry points. Real delivery/provider behavior requires project configuration.
 2. **Workspace selection:** personal, business, or both modes; current selected mode is persisted in browser local storage.
-3. **Financial entries:** create, list, edit, delete, filter, and load additional records.
-4. **Localization:** copy dictionaries for English, Hindi, Marathi, and Hinglish.
-5. **Database security:** authenticated grants plus row-level policies tying rows to `auth.uid()`.
+3. **Financial and business records:** manage entries, customers, products, invoices, and print-friendly invoice output.
+4. **Workspace and membership:** select businesses and manage members through role-aware database functions.
+5. **Reporting and localization:** view date-range/monthly reports, export CSV, and use English, Hindi, Marathi, or Hinglish copy.
+6. **Database security:** authenticated grants plus row-level policies for user ownership and business membership/roles.
 
 ### 3.3 Entry data flow
 
@@ -156,13 +156,13 @@ The current browser-captured welcome and authentication screens are included in 
 
 ## 4. Database design
 
-The current schema contains one application-owned table, `public.financial_entries`, linked to Supabase Auth users. Full fields, constraints, index, ownership rules, access matrix, and migration references are in [DATABASE_DESIGN.md](./DATABASE_DESIGN.md).
+The application schema contains `financial_entries`, `customers`, `products`, `invoices`, `businesses`, and `business_members`, linked to Supabase Auth users. Full fields, constraints, indexes, ownership rules, access matrix, and migration references are in [DATABASE_DESIGN.md](./DATABASE_DESIGN.md).
 
 ### 4.1 Entity summary
 
-- One `auth.users` row can own zero or more financial entries.
-- Each financial entry belongs to exactly one user.
-- There are no customer, inventory, invoice, or organization entities in the current schema.
+- A user can create personal records and can belong to one or more businesses.
+- Personal records are user-owned; business-scoped records reference a workspace and are accessible according to membership and role.
+- An invoice may reference a customer and stores its line items as a JSONB array.
 
 ## 5. Implementation
 
@@ -187,18 +187,18 @@ The current schema contains one application-owned table, `public.financial_entri
 
 ### 5.3 Security and privacy
 
-The financial entries table has RLS enabled. Policies scope select, insert, update, and delete operations to the authenticated user's ID. The table's default `user_id` is `auth.uid()` and write policies also check ownership. Descriptions are limited to 160 characters and amounts must be greater than zero. Credentials for a hosted environment must be provided outside source control; only a publishable Supabase key is intended for client-side use.
+All application tables have RLS enabled. Personal rows are scoped to their authenticated owner; business rows are scoped to workspace membership, with role-specific mutation policies. Business membership functions validate the caller's role and are executable only by authenticated callers. Financial-entry descriptions are limited to 160 characters and amounts must be greater than zero. Credentials for a hosted environment must be provided outside source control; only a publishable Supabase key is intended for client-side use.
 
 ## 6. Testing approach
 
-The repository includes a Vitest/Testing Library panel test and a pgTAP database test for row-level security. The application build and lint were run locally on 18 December 2026. Supabase pgTAP requires the local Docker stack, which was not running during this verification.
+The repository includes Vitest/Testing Library component coverage and pgTAP database policy tests. The results below are a historical local verification snapshot from 18 December 2026; they do not certify later workspace, role, or UI changes. Re-run the relevant checks against the current source and migration set before submission or release.
 
-| Test area | Planned/available check | Result to fill after running |
+| Test area | Check | Recorded evidence / status |
 |---|---|---|
 | Entry component behavior | `npm test` | Pass: 4/4 tests, 18 Dec 2026 |
 | TypeScript/production compilation | `npm run build` | Pass: Next.js production build, 18 Dec 2026 |
 | Lint | `npm run lint` | Pass: clean root lint, 18 Dec 2026 |
-| Database ownership isolation | `npx supabase test db` (local Supabase running) | Pass: 41 assertions across 2 pgTAP files, 18 Dec 2026 |
+| Database access policies | `npx supabase test db` (local Supabase running) | Historical snapshot: 41 assertions across 2 pgTAP files, 18 Dec 2026; current role migration requires fresh verification |
 | Manual authentication | Try each provider configured for the demo | [Observed result/provider] |
 | Manual entry workflow | Add, list, edit, delete; change mode/type; reload | [Observed result] |
 
@@ -206,23 +206,23 @@ The repository includes a Vitest/Testing Library panel test and a pgTAP database
 
 ### 7.1 Current limitations
 
-- Invoice print/PDF output is not included yet.
-- Business roles and organization ownership are not included; records belong to the logged-in user.
+- Tax calculation, statutory accounting, payments, and suppliers are not included.
+- Member management can add an existing account by email; the app does not provide an email invitation/acceptance workflow.
 - Browser screenshots do not yet include an authenticated dashboard session.
 - Mode and language preferences are stored in the browser, not synchronized across devices or managed as account settings.
 - Real SMS, Google OAuth, hosted migrations, and production deployment depend on external configuration not included in this repository.
 
 ### 7.2 Future work
 
-1. Add invoice print/PDF output and optional tax fields.
-2. Add data import and a documented backup/restore procedure.
-3. Add business roles only if multi-user access is required; model organization ownership before adding collaboration.
-4. Add audited, end-to-end tests for configured auth and the complete transaction workflow.
-5. Improve accessibility and validate the responsive interface with real users.
+1. Add data import and a documented backup/restore procedure.
+2. Add an invitation and acceptance flow for business members.
+3. Add audited end-to-end coverage for configured auth, business roles, and full record workflows.
+4. Improve accessibility and validate the responsive interface with users.
+5. Add tax/statutory accounting only after requirements and jurisdictional scope are established.
 
 ## 8. Conclusion
 
-Daily Service Hisab demonstrates a focused full-stack bookkeeping workflow: a browser interface, authenticated access, relational persistence, and database-enforced user isolation. Its current strength is the personal/business income-expense ledger rather than a complete small-business accounting suite. With a verified local demo, accurate academic report details, and guide-approved scope, it can serve as a BCA final-semester project. Additional business modules should be presented as future enhancements unless they are implemented and demonstrated.
+Daily Service Hisab demonstrates a focused full-stack bookkeeping workflow: a browser interface, authenticated access, relational persistence, and database-enforced personal and business access boundaries. Its scope includes a personal/business ledger, lightweight customer and invoice workflows, reports, and business roles, rather than a complete accounting suite. Before submission or release, verify the current migration set and configured providers, capture an authenticated demo, and replace the report's academic placeholders with accurate details.
 
 ## 9. References
 

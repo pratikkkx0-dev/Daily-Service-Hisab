@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pencil, Plus, Trash2, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type { Customer, Invoice, InvoiceItem, InvoiceStatus, Product } from "@/lib/supabase/database.types";
+import InvoicePrintView from "@/dashboards/InvoicePrintView";
 
 type Language = "en" | "hi" | "mr" | "hinglish";
 type ModuleView = "customers" | "products" | "invoices";
@@ -17,14 +18,14 @@ const labels = {
 
 type Copy = (typeof labels)[Language];
 
-type Props = { view: ModuleView; language: Language };
+type Props = { view: ModuleView; language: Language; businessId: string | null };
 type FormKind = ModuleView | null;
 
 const currency = (value: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(value);
 const today = () => new Date().toISOString().slice(0, 10);
 const statusLabel = (copy: Copy, status: InvoiceStatus) => copy[status];
 
-export default function BusinessModulesPanel({ view, language }: Props) {
+export default function BusinessModulesPanel({ view, language, businessId }: Props) {
   const copy = labels[language];
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -47,6 +48,7 @@ export default function BusinessModulesPanel({ view, language }: Props) {
   const [dueDate, setDueDate] = useState("");
   const [invoiceStatus, setInvoiceStatus] = useState<InvoiceStatus>("draft");
   const [invoiceItems, setInvoiceItems] = useState<InvoiceItem[]>([{ description: "", quantity: 1, unit_price: 0 }]);
+  const [printingInvoice, setPrintingInvoice] = useState<Invoice | null>(null);
 
   const heading = view === "customers" ? copy.customers : view === "products" ? copy.products : copy.invoices;
   const total = useMemo(() => invoiceItems.reduce((sum, item) => sum + Math.max(0, item.quantity) * Math.max(0, item.unit_price), 0), [invoiceItems]);
@@ -54,20 +56,21 @@ export default function BusinessModulesPanel({ view, language }: Props) {
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
+    if (!businessId) { setCustomers([]); setProducts([]); setInvoices([]); setLoading(false); return; }
     try {
       const supabase = createClient();
       if (view === "customers") {
-        const result = await supabase.from("customers").select("*").order("created_at", { ascending: false });
+        const result = await supabase.from("customers").select("*").eq("business_id", businessId).order("created_at", { ascending: false });
         if (result.error) throw result.error;
         setCustomers(result.data ?? []);
       } else if (view === "products") {
-        const result = await supabase.from("products").select("*").order("created_at", { ascending: false });
+        const result = await supabase.from("products").select("*").eq("business_id", businessId).order("created_at", { ascending: false });
         if (result.error) throw result.error;
         setProducts(result.data ?? []);
       } else {
         const [invoiceResult, customerResult] = await Promise.all([
-          supabase.from("invoices").select("*").order("issue_date", { ascending: false }).order("created_at", { ascending: false }),
-          supabase.from("customers").select("*").order("name", { ascending: true }),
+          supabase.from("invoices").select("*").eq("business_id", businessId).order("issue_date", { ascending: false }).order("created_at", { ascending: false }),
+          supabase.from("customers").select("*").eq("business_id", businessId).order("name", { ascending: true }),
         ]);
         if (invoiceResult.error) throw invoiceResult.error;
         if (customerResult.error) throw customerResult.error;
@@ -79,7 +82,7 @@ export default function BusinessModulesPanel({ view, language }: Props) {
     } finally {
       setLoading(false);
     }
-  }, [view]);
+  }, [businessId, view]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => { void load(); }, 0);
@@ -119,22 +122,23 @@ export default function BusinessModulesPanel({ view, language }: Props) {
     event.preventDefault();
     const supabase = createClient();
     setError("");
+    if (!businessId) { setError("Select a business in Profile settings first."); return; }
     try {
       if (formKind === "customers") {
         if (!name.trim()) throw new Error("Name is required");
-        const payload = { name: name.trim(), phone: phone.trim() || null, email: email.trim() || null, notes: notes.trim() || null, updated_at: new Date().toISOString() };
+        const payload = { business_id: businessId, name: name.trim(), phone: phone.trim() || null, email: email.trim() || null, notes: notes.trim() || null, updated_at: new Date().toISOString() };
         const result = editingId ? await supabase.from("customers").update(payload).eq("id", editingId) : await supabase.from("customers").insert(payload);
         if (result.error) throw result.error;
       } else if (formKind === "products") {
         const numericPrice = Number(price);
         if (!name.trim() || !Number.isFinite(numericPrice) || numericPrice < 0) throw new Error("Valid product details are required");
-        const payload = { name: name.trim(), description: notes.trim() || null, price: Math.round(numericPrice * 100) / 100, unit: unit.trim() || "service", active, updated_at: new Date().toISOString() };
+        const payload = { business_id: businessId, name: name.trim(), description: notes.trim() || null, price: Math.round(numericPrice * 100) / 100, unit: unit.trim() || "service", active, updated_at: new Date().toISOString() };
         const result = editingId ? await supabase.from("products").update(payload).eq("id", editingId) : await supabase.from("products").insert(payload);
         if (result.error) throw result.error;
       } else if (formKind === "invoices") {
         const cleanItems = invoiceItems.filter((item) => item.description.trim() && item.quantity > 0 && item.unit_price >= 0).map((item) => ({ description: item.description.trim(), quantity: item.quantity, unit_price: Math.round(item.unit_price * 100) / 100 }));
         if (!invoiceNumber.trim() || !invoiceTitle.trim() || cleanItems.length === 0 || !issueDate) throw new Error("Invoice details are required");
-        const payload = { invoice_number: invoiceNumber.trim(), title: invoiceTitle.trim(), customer_id: customerId || null, items: cleanItems, subtotal: total, total, issue_date: issueDate, due_date: dueDate || null, status: invoiceStatus, notes: notes.trim() || null, updated_at: new Date().toISOString() };
+        const payload = { business_id: businessId, invoice_number: invoiceNumber.trim(), title: invoiceTitle.trim(), customer_id: customerId || null, items: cleanItems, subtotal: total, total, issue_date: issueDate, due_date: dueDate || null, status: invoiceStatus, notes: notes.trim() || null, updated_at: new Date().toISOString() };
         const result = editingId ? await supabase.from("invoices").update(payload).eq("id", editingId) : await supabase.from("invoices").insert(payload);
         if (result.error) throw result.error;
       }
@@ -167,6 +171,7 @@ export default function BusinessModulesPanel({ view, language }: Props) {
     <section className="module-panel">
       <div className="section-heading"><div><p className="eyebrow">Workspace</p><h2>{heading}</h2></div><button type="button" className="entry-add-button" onClick={() => openCreate()}><Plus size={16} />{copy.add}</button></div>
       {error && <p className="error-message" role="alert">{error} <button type="button" className="text-button" onClick={() => void load()}>{copy.retry}</button></p>}
+      {printingInvoice && <div className="invoice-print-shell"><div className="invoice-print-toolbar no-print"><button type="button" className="primary-button" onClick={() => window.print()}>Print / Save PDF</button><button type="button" className="text-button" onClick={() => setPrintingInvoice(null)}>Close</button></div><InvoicePrintView invoice={printingInvoice} customer={customers.find((customer) => customer.id === printingInvoice.customer_id)} /></div>}
       {formKind && <form className="module-form" onSubmit={save}>
         <div className="module-form-heading"><strong>{editingId ? copy.edit : copy.add} {formKind === "customers" ? copy.customers : formKind === "products" ? copy.products : copy.invoices}</strong><button type="button" className="icon-button" onClick={resetForm} aria-label={copy.cancel}><X size={18} /></button></div>
         {formKind === "customers" && <div className="module-form-grid"><label>{copy.name}<input required value={name} onChange={(event) => setName(event.target.value)} /></label><label>{copy.phone}<input value={phone} onChange={(event) => setPhone(event.target.value)} /></label><label>{copy.email}<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} /></label><label>{copy.notes}<textarea value={notes} onChange={(event) => setNotes(event.target.value)} /></label></div>}
@@ -174,7 +179,7 @@ export default function BusinessModulesPanel({ view, language }: Props) {
         {formKind === "invoices" && <div className="module-form-grid"><label>{copy.invoiceNumber}<input required value={invoiceNumber} onChange={(event) => setInvoiceNumber(event.target.value)} /></label><label>{copy.title}<input required value={invoiceTitle} onChange={(event) => setInvoiceTitle(event.target.value)} /></label><label>{copy.customer}<select value={customerId} onChange={(event) => setCustomerId(event.target.value)}><option value="">{copy.noCustomer}</option>{customers.map((customer) => <option key={customer.id} value={customer.id}>{customer.name}</option>)}</select></label><label>{copy.status}<select value={invoiceStatus} onChange={(event) => setInvoiceStatus(event.target.value as InvoiceStatus)}>{(["draft", "sent", "paid", "overdue", "cancelled"] as InvoiceStatus[]).map((status) => <option key={status} value={status}>{statusLabel(copy, status)}</option>)}</select></label><label>{copy.issueDate}<input required type="date" value={issueDate} onChange={(event) => setIssueDate(event.target.value)} /></label><label>{copy.dueDate}<input type="date" min={issueDate} value={dueDate} onChange={(event) => setDueDate(event.target.value)} /></label><div className="invoice-items"><div className="module-form-heading"><strong>{copy.item}</strong><button type="button" className="text-button" onClick={() => setInvoiceItems((current) => [...current, { description: "", quantity: 1, unit_price: 0 }])}>{copy.addItem}</button></div>{invoiceItems.map((item, index) => <div className="invoice-item-row" key={`${index}-${item.description}`}><input aria-label={`${copy.item} ${index + 1}`} placeholder={copy.item} value={item.description} onChange={(event) => updateItem(index, { description: event.target.value })} /><input aria-label={copy.quantity} type="number" min="1" step="1" value={item.quantity} onChange={(event) => updateItem(index, { quantity: Number(event.target.value) })} /><input aria-label={copy.unitPrice} type="number" min="0" step="0.01" value={item.unit_price} onChange={(event) => updateItem(index, { unit_price: Number(event.target.value) })} />{invoiceItems.length > 1 && <button type="button" className="icon-button" onClick={() => setInvoiceItems((current) => current.filter((_, itemIndex) => itemIndex !== index))} aria-label={copy.delete}><Trash2 size={16} /></button>}</div>)}</div><label>{copy.notes}<textarea value={notes} onChange={(event) => setNotes(event.target.value)} /></label><strong className="invoice-total">{copy.total}: {currency(total)}</strong></div>}
         <div className="module-form-footer"><button type="button" className="text-button" onClick={resetForm}>{copy.cancel}</button><button type="submit" className="primary-button">{copy.save}</button></div>
       </form>}
-      {loading ? <p className="muted financial-entry-status">{copy.loading}</p> : view === "customers" ? <div className="module-list">{customers.length === 0 ? <p className="muted financial-entry-status">{copy.empty}</p> : customers.map((customer) => <article className="module-row" key={customer.id}><div><strong>{customer.name}</strong><small>{customer.phone || customer.email || copy.noCustomer}</small></div><span className="module-row-actions"><button type="button" className="icon-button" onClick={() => openEdit("customers", customer.id)} aria-label={copy.edit}><Pencil size={16} /></button><button type="button" className="icon-button" onClick={() => void remove("customers", customer.id)} aria-label={copy.delete}><Trash2 size={16} /></button></span></article>)}</div> : view === "products" ? <div className="module-list">{products.length === 0 ? <p className="muted financial-entry-status">{copy.empty}</p> : products.map((product) => <article className="module-row" key={product.id}><div><strong>{product.name}</strong><small>{currency(Number(product.price))} / {product.unit} · {product.active ? copy.active : "Inactive"}</small></div><span className="module-row-actions"><button type="button" className="icon-button" onClick={() => openEdit("products", product.id)} aria-label={copy.edit}><Pencil size={16} /></button><button type="button" className="icon-button" onClick={() => void remove("products", product.id)} aria-label={copy.delete}><Trash2 size={16} /></button></span></article>)}</div> : <div className="module-list">{invoices.length === 0 ? <p className="muted financial-entry-status">{copy.empty}</p> : invoices.map((invoice) => <article className="module-row" key={invoice.id}><div><strong>{invoice.invoice_number} · {invoice.title}</strong><small>{currency(Number(invoice.total))} · {statusLabel(copy, invoice.status)} · {invoice.due_date || invoice.issue_date}</small></div><span className="module-row-actions"><button type="button" className="icon-button" onClick={() => openEdit("invoices", invoice.id)} aria-label={copy.edit}><Pencil size={16} /></button>{invoice.status !== "paid" && <button type="button" className="text-button" onClick={() => markInvoicePaid(invoice.id)}>{copy.markPaid}</button>}<button type="button" className="icon-button" onClick={() => void remove("invoices", invoice.id)} aria-label={copy.delete}><Trash2 size={16} /></button></span></article>)}</div>}
+      {loading ? <p className="muted financial-entry-status">{copy.loading}</p> : view === "customers" ? <div className="module-list">{customers.length === 0 ? <p className="muted financial-entry-status">{copy.empty}</p> : customers.map((customer) => <article className="module-row" key={customer.id}><div><strong>{customer.name}</strong><small>{customer.phone || customer.email || copy.noCustomer}</small></div><span className="module-row-actions"><button type="button" className="icon-button" onClick={() => openEdit("customers", customer.id)} aria-label={copy.edit}><Pencil size={16} /></button><button type="button" className="icon-button" onClick={() => void remove("customers", customer.id)} aria-label={copy.delete}><Trash2 size={16} /></button></span></article>)}</div> : view === "products" ? <div className="module-list">{products.length === 0 ? <p className="muted financial-entry-status">{copy.empty}</p> : products.map((product) => <article className="module-row" key={product.id}><div><strong>{product.name}</strong><small>{currency(Number(product.price))} / {product.unit} · {product.active ? copy.active : "Inactive"}</small></div><span className="module-row-actions"><button type="button" className="icon-button" onClick={() => openEdit("products", product.id)} aria-label={copy.edit}><Pencil size={16} /></button><button type="button" className="icon-button" onClick={() => void remove("products", product.id)} aria-label={copy.delete}><Trash2 size={16} /></button></span></article>)}</div> : <div className="module-list">{invoices.length === 0 ? <p className="muted financial-entry-status">{copy.empty}</p> : invoices.map((invoice) => <article className="module-row" key={invoice.id}><div><strong>{invoice.invoice_number} · {invoice.title}</strong><small>{currency(Number(invoice.total))} · {statusLabel(copy, invoice.status)} · {invoice.due_date || invoice.issue_date}</small></div><span className="module-row-actions"><button type="button" className="text-button" onClick={() => setPrintingInvoice(invoice)}>Print / PDF</button><button type="button" className="icon-button" onClick={() => openEdit("invoices", invoice.id)} aria-label={copy.edit}><Pencil size={16} /></button>{invoice.status !== "paid" && <button type="button" className="text-button" onClick={() => markInvoicePaid(invoice.id)}>{copy.markPaid}</button>}<button type="button" className="icon-button" onClick={() => void remove("invoices", invoice.id)} aria-label={copy.delete}><Trash2 size={16} /></button></span></article>)}</div>}
     </section>
   );
 }

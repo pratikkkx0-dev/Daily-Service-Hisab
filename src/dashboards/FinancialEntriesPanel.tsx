@@ -32,10 +32,14 @@ export interface EntryCopy {
   deleteConfirm: string;
   recentIncome: string;
   recentExpenses: string;
+  totalIncome: string;
+  totalExpense: string;
+  balance: string;
 }
 
 type FinancialEntriesPanelProps = {
   appMode: "personal" | "business" | "both";
+  businessId?: string | null;
   dashboardTab: string;
   copy: EntryCopy;
 };
@@ -59,7 +63,7 @@ function formatAmount(amount: number) {
   return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(amount);
 }
 
-export default function FinancialEntriesPanel({ appMode, dashboardTab, copy }: FinancialEntriesPanelProps) {
+export default function FinancialEntriesPanel({ appMode, businessId = null, dashboardTab, copy }: FinancialEntriesPanelProps) {
   const [entries, setEntries] = useState<EntryView[]>([]);
   const [loadedRequestKey, setLoadedRequestKey] = useState("");
   const [isLoadingMore, setIsLoadingMore] = useState(false);
@@ -79,25 +83,37 @@ export default function FinancialEntriesPanel({ appMode, dashboardTab, copy }: F
   const entryTypeFilter = dashboardTab === "expenses" || dashboardTab === "bills" ? "expense"
     : dashboardTab === "sales" || dashboardTab === "invoices" ? "income"
       : null;
-  const requestKey = `${appMode}:${entryTypeFilter ?? "all"}:${reloadKey}`;
+  const requestKey = `${appMode}:${businessId ?? "none"}:${entryTypeFilter ?? "all"}:${reloadKey}`;
   const isLoading = loadedRequestKey !== requestKey;
 
   useEffect(() => {
     let active = true;
 
-    void Promise.resolve()
-      .then(() => {
+    void (async () => {
+      try {
+        if (appMode === "business" && !businessId) {
+          if (active) {
+            setEntries([]);
+            setHasMore(false);
+            setLoadMoreError("");
+            setLoadError("");
+            setLoadedRequestKey(requestKey);
+          }
+          return;
+        }
         let query = createClient()
           .from("financial_entries")
-          .select("id, entry_mode, entry_type, description, amount, occurred_on, created_at")
+          .select("id, user_id, business_id, entry_mode, entry_type, description, amount, occurred_on, created_at")
           .order("occurred_on", { ascending: false })
           .order("id", { ascending: false })
           .range(0, PAGE_SIZE - 1);
         if (appMode !== "both") query = query.eq("entry_mode", appMode);
+        if (appMode === "personal") query = query.is("business_id", null);
+        else if (appMode === "business" && businessId) query = query.eq("business_id", businessId);
+        else if (businessId) query = query.or(`business_id.is.null,business_id.eq.${businessId}`);
+        else query = query.is("business_id", null);
         if (entryTypeFilter) query = query.eq("entry_type", entryTypeFilter);
-        return query;
-      })
-      .then(({ data, error }) => {
+        const { data, error } = await query;
         if (!active) return;
         if (error) {
           setEntries([]);
@@ -112,20 +128,20 @@ export default function FinancialEntriesPanel({ appMode, dashboardTab, copy }: F
           setLoadError("");
         }
         setLoadedRequestKey(requestKey);
-      })
-      .catch(() => {
+      } catch {
         if (!active) return;
         setEntries([]);
         setHasMore(false);
         setLoadMoreError("");
         setLoadError(copy.loadFailed);
         setLoadedRequestKey(requestKey);
-      });
+      }
+    })();
 
     return () => {
       active = false;
     };
-  }, [appMode, copy, entryTypeFilter, requestKey]);
+  }, [appMode, businessId, entryTypeFilter, requestKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const visibleEntries = entries;
   const totals = entries.reduce((result, entry) => {
@@ -134,6 +150,8 @@ export default function FinancialEntriesPanel({ appMode, dashboardTab, copy }: F
     else result.expenses += cents;
     return result;
   }, { income: 0, expenses: 0 });
+  const balance = (totals.income - totals.expenses) / 100;
+  const isDashboardHome = dashboardTab === "home";
   const listHeading = dashboardTab === "expenses" ? copy.expense
     : dashboardTab === "sales" || dashboardTab === "invoices" ? copy.income
       : copy.recentEntries;
@@ -169,6 +187,10 @@ export default function FinancialEntriesPanel({ appMode, dashboardTab, copy }: F
   async function saveEntry(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const numericAmount = Number(amount);
+    if (appMode !== "personal" && !businessId) {
+      setFormError(copy.saveFailed);
+      return;
+    }
     if (!description.trim() || !Number.isFinite(numericAmount) || numericAmount <= 0 || !occurredOn) {
       setFormError(copy.saveFailed);
       return;
@@ -179,6 +201,7 @@ export default function FinancialEntriesPanel({ appMode, dashboardTab, copy }: F
     try {
       const supabase = createClient();
       const payload = {
+        business_id: appMode === "personal" || (appMode === "both" && entryMode === "personal") ? null : businessId,
         entry_mode: appMode === "both" ? entryMode : appMode,
         entry_type: entryType,
         description: description.trim(),
@@ -230,12 +253,16 @@ export default function FinancialEntriesPanel({ appMode, dashboardTab, copy }: F
     try {
       let query = createClient()
         .from("financial_entries")
-        .select("id, entry_mode, entry_type, description, amount, occurred_on, created_at")
+        .select("id, user_id, business_id, entry_mode, entry_type, description, amount, occurred_on, created_at")
         .or(`occurred_on.lt.${lastEntry.occurred_on},and(occurred_on.eq.${lastEntry.occurred_on},id.lt.${lastEntry.id})`)
         .order("occurred_on", { ascending: false })
         .order("id", { ascending: false })
         .range(0, PAGE_SIZE - 1);
       if (appMode !== "both") query = query.eq("entry_mode", appMode);
+      if (appMode === "personal") query = query.is("business_id", null);
+      else if (appMode === "business" && businessId) query = query.eq("business_id", businessId);
+      else if (appMode === "both" && businessId) query = query.or(`business_id.is.null,business_id.eq.${businessId}`);
+      else query = query.is("business_id", null);
       if (entryTypeFilter) query = query.eq("entry_type", entryTypeFilter);
       const { data, error } = await query;
       if (error) {
@@ -255,10 +282,18 @@ export default function FinancialEntriesPanel({ appMode, dashboardTab, copy }: F
 
   return (
     <>
-      <section className="hero-metrics" aria-label="Recent financial totals">
-        <div><span>{copy.recentIncome}</span><strong>{formatAmount(totals.income / 100)}</strong></div>
-        <div><span>{copy.recentExpenses}</span><strong>{formatAmount(totals.expenses / 100)}</strong></div>
-      </section>
+      {isDashboardHome ? (
+        <section className="hero-metrics" aria-label="Financial summary">
+          <div><span>{copy.totalIncome}</span><strong className="positive">{formatAmount(totals.income / 100)}</strong></div>
+          <div><span>{copy.totalExpense}</span><strong className="negative">-{formatAmount(totals.expenses / 100)}</strong></div>
+          <div><span>{copy.balance}</span><strong className={balance >= 0 ? "positive" : "negative"}>{balance >= 0 ? "+" : ""}{formatAmount(Math.abs(balance))}</strong></div>
+        </section>
+      ) : (
+        <section className="hero-metrics" aria-label="Recent financial totals">
+          <div><span>{copy.recentIncome}</span><strong>{formatAmount(totals.income / 100)}</strong></div>
+          <div><span>{copy.recentExpenses}</span><strong>{formatAmount(totals.expenses / 100)}</strong></div>
+        </section>
+      )}
 
       <section className="section-block financial-entries">
         <div className="section-heading">
@@ -297,9 +332,9 @@ export default function FinancialEntriesPanel({ appMode, dashboardTab, copy }: F
           <div className="entry-list">
             {visibleEntries.map((entry) => (
               <article className="entry financial-entry" key={entry.id}>
-                <span className="entry-icon">{entry.entry_type === "income" ? "+" : "−"}</span>
+                <span className="entry-icon">{entry.entry_type === "income" ? "+" : "-"}</span>
                 <span className="entry-copy"><strong>{entry.description}</strong><small>{entry.entry_mode === "personal" ? copy.personal : copy.business} · {new Date(`${entry.occurred_on}T00:00:00`).toLocaleDateString()}</small></span>
-                <strong className={entry.entry_type === "income" ? "positive" : ""}>{entry.entry_type === "income" ? "+" : "−"}{formatAmount(Number(entry.amount))}</strong>
+                <strong className={entry.entry_type === "income" ? "positive" : "negative"}>{entry.entry_type === "income" ? "+" : "-"}{formatAmount(Number(entry.amount))}</strong>
                 <span className="financial-entry-row-actions">
                   <button type="button" aria-label={`${copy.edit}: ${entry.description}`} title={copy.edit} onClick={() => openEditForm(entry)}><Pencil size={16} /></button>
                   <button type="button" aria-label={`${copy.delete}: ${entry.description}`} title={copy.delete} onClick={() => void deleteEntry(entry)}><Trash2 size={16} /></button>
