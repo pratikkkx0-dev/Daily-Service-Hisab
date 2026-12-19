@@ -1,37 +1,6 @@
-# Daily Service Hisab
+# Project Report
 
-> **Submission draft.** Replace all bracketed fields with your real details. Confirm your college's report format, page limit, declaration wording, and citation style with your project guide. This report describes the repository as it exists now; it does not present proposed modules as completed features.
-
-## Cover page
-
-**DAILY SERVICE HISAB**
-*A Web Application for Personal and Small-Business Income and Expense Tracking*
-
-Project report submitted in partial fulfilment of the requirements for the degree of **Bachelor of Computer Applications (BCA)**
-
-- Submitted by: **[Pratik Rajaram Jadhav]**
-- Enrollment/Roll number: **[2024077061]**
-- Department: **[Bachelor of Computer Application]**
-- Institution: **[Shivraj Collag of Arts & Commerce and D.S. Kadam Science Collage, Gadhinglaj]**
-- Academic year: **[2023–2027]**
-
-## Certificate (college-approved wording required)
-
-This is to certify that the project entitled **“Daily Service Hisab”** is submitted by **[student name]**, enrollment number **[number]**, in partial fulfilment of the requirements for the degree of Bachelor of Computer Applications at **[institution]**. The work was carried out under my guidance during **[term/year]**.
-
-| Project guide | Head of Department | External examiner |
-|---|---|---|
-| Name/signature/date: ______ | Name/signature/date: ______ | Name/signature/date: ______ |
-
-## Student declaration (adapt to college policy)
-
-I, **[student name]**, declare that this project report describes work completed for the BCA programme at **[institution]**. Sources and third-party technologies used are acknowledged in the references. This declaration must be reviewed and signed only if it accurately reflects the student's own work and the institution's policy.
-
-Signature: ____________________  Date: ____________________
-
-## Acknowledgement
-
-I would like to thank **[project guide]**, the faculty of **[department/institution]**, and the users who shared feedback on record-keeping needs. I also acknowledge the documentation and open-source communities behind Next.js, React, TypeScript, and Supabase.
+This report describes the current Daily Service Hisab repository. It distinguishes implemented functionality from limitations and future work.
 
 ## Abstract
 
@@ -222,7 +191,7 @@ The repository includes Vitest/Testing Library component coverage and pgTAP data
 
 ## 8. Conclusion
 
-Daily Service Hisab demonstrates a focused full-stack bookkeeping workflow: a browser interface, authenticated access, relational persistence, and database-enforced personal and business access boundaries. Its scope includes a personal/business ledger, lightweight customer and invoice workflows, reports, and business roles, rather than a complete accounting suite. Before submission or release, verify the current migration set and configured providers, capture an authenticated demo, and replace the report's academic placeholders with accurate details.
+Daily Service Hisab demonstrates a focused full-stack bookkeeping workflow: a browser interface, authenticated access, relational persistence, and database-enforced personal and business access boundaries. Its scope includes a personal/business ledger, lightweight customer and invoice workflows, reports, and business roles, rather than a complete accounting suite. Before release, verify the current migration set and configured providers, capture an authenticated demo, and update the implementation evidence to match the deployed version.
 
 ## 9. References
 
@@ -237,13 +206,12 @@ Daily Service Hisab demonstrates a focused full-stack bookkeeping workflow: a br
 - **Appendix A — Diagrams:** [system context, activity flow, and entity relationship diagram](./DIAGRAMS.md).
 - **Appendix B — Database design:** [schema and security details](./DATABASE_DESIGN.md).
 - **Appendix C — Screenshots:** [captured UI evidence and limitations](./SCREENSHOTS.md).
-- **Appendix D — Installation guide:** [README local setup](../README.md#local-setup).
+- **Appendix D — Installation guide:** [README getting started](../README.md#getting-started).
 
-### Submission preparation checklist
+### Review checklist
 
-- [ ] Fill in student, guide, institution, academic year, and actual dates.
-- [ ] Confirm certificate, declaration, and citation wording with the college.
+- [ ] Confirm the documented feature scope matches the current application.
+- [ ] Update reference access dates and record fresh validation results.
 - [x] Run and record local checks; database and application results are recorded above.
 - [ ] Capture a dashboard screenshot using a dedicated demo account after Supabase Auth is configured.
-- [ ] Add institution-required pagination, headers/footers, and print/PDF formatting.
 - [ ] Remove any project feature claim that cannot be demonstrated in the submitted build.

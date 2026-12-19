@@ -132,10 +132,10 @@ npx supabase test db    # Run local pgTAP database tests
 
 - [System architecture and workflows](./docs/DIAGRAMS.md)
 - [Database design, access rules, and migrations](./docs/DATABASE_DESIGN.md)
-- [BCA project report draft](./docs/PROJECT_REPORT.md)
+- [Project Report](./docs/PROJECT_REPORT.md)
 - [Screenshot inventory and capture notes](./docs/SCREENSHOTS.md)
 
-The report is a draft: replace bracketed academic details and confirm the required format with your institution. Existing screenshots cover welcome and authentication only; capture an authenticated demo using non-sensitive sample data before presenting the full workflow.
+The report summarizes the current implementation and its limitations. Existing screenshots cover welcome and authentication only; capture an authenticated demo using non-sensitive sample data before presenting the full workflow.
 
 ## License
 
