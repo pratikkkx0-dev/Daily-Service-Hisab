@@ -48,6 +48,7 @@ The primary route and dashboard modules are interactive client components. Supab
 
 ```mermaid
 erDiagram
+  AUTH_USERS ||--|| PROFILES : configures
   AUTH_USERS ||--o{ FINANCIAL_ENTRIES : creates
   AUTH_USERS ||--o{ CUSTOMERS : creates
   AUTH_USERS ||--o{ PRODUCTS : creates
@@ -62,6 +63,7 @@ erDiagram
   CUSTOMERS o|--o{ INVOICES : receives
 
   AUTH_USERS { uuid id PK }
+  PROFILES { uuid user_id PK; text workspace_mode }
   BUSINESSES { uuid id PK; uuid owner_id FK; text name }
   BUSINESS_MEMBERS { uuid id PK; uuid business_id FK; uuid user_id FK; text role }
   FINANCIAL_ENTRIES { uuid id PK; uuid user_id FK; uuid business_id FK; text entry_mode; text entry_type; text description; numeric amount; date occurred_on }

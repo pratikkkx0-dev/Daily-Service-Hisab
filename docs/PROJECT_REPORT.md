@@ -105,7 +105,7 @@ The browser renders a Next.js/React interface. Supabase Auth manages sessions. T
 ### 3.2 Main modules
 
 1. **Authentication:** OTP, password, Google OAuth, and reset flow entry points. Real delivery/provider behavior requires project configuration.
-2. **Workspace selection:** personal, business, or both modes; current selected mode is persisted in browser local storage.
+2. **Workspace selection:** personal, business, or both modes; the selected mode is stored in the signed-in user's profile.
 3. **Financial and business records:** manage entries, customers, products, invoices, and print-friendly invoice output.
 4. **Workspace and membership:** select businesses and manage members through role-aware database functions.
 5. **Reporting and localization:** view date-range/monthly reports, export CSV, and use English, Hindi, Marathi, or Hinglish copy.
@@ -125,7 +125,7 @@ The current browser-captured welcome and authentication screens are included in 
 
 ## 4. Database design
 
-The application schema contains `financial_entries`, `customers`, `products`, `invoices`, `businesses`, and `business_members`, linked to Supabase Auth users. Full fields, constraints, indexes, ownership rules, access matrix, and migration references are in [DATABASE_DESIGN.md](./DATABASE_DESIGN.md).
+The application schema contains `profiles`, `financial_entries`, `customers`, `products`, `invoices`, `businesses`, and `business_members`, linked to Supabase Auth users. Full fields, constraints, indexes, ownership rules, access matrix, and migration references are in [DATABASE_DESIGN.md](./DATABASE_DESIGN.md).
 
 ### 4.1 Entity summary
 
@@ -178,7 +178,7 @@ The repository includes Vitest/Testing Library component coverage and pgTAP data
 - Tax calculation, statutory accounting, payments, and suppliers are not included.
 - Member management can add an existing account by email; the app does not provide an email invitation/acceptance workflow.
 - Browser screenshots do not yet include an authenticated dashboard session.
-- Mode and language preferences are stored in the browser, not synchronized across devices or managed as account settings.
+- Language preference is stored in the browser; workspace mode is stored in the user's profile.
 - Real SMS, Google OAuth, hosted migrations, and production deployment depend on external configuration not included in this repository.
 
 ### 7.2 Future work

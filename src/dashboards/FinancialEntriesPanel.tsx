@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Pencil, Plus, Trash2, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { logSupabaseError } from "@/lib/supabase/log-error";
 import type { FinancialEntry, FinancialEntryMode, FinancialEntryType } from "@/lib/supabase/database.types";
 
 export interface EntryCopy {
@@ -116,6 +117,7 @@ export default function FinancialEntriesPanel({ appMode, businessId = null, dash
         const { data, error } = await query;
         if (!active) return;
         if (error) {
+          logSupabaseError("financial_entries.load", error);
           setEntries([]);
           setHasMore(false);
           setLoadMoreError("");
@@ -128,8 +130,9 @@ export default function FinancialEntriesPanel({ appMode, businessId = null, dash
           setLoadError("");
         }
         setLoadedRequestKey(requestKey);
-      } catch {
+      } catch (loadError) {
         if (!active) return;
+        logSupabaseError("financial_entries.load", loadError);
         setEntries([]);
         setHasMore(false);
         setLoadMoreError("");
@@ -187,7 +190,8 @@ export default function FinancialEntriesPanel({ appMode, businessId = null, dash
   async function saveEntry(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const numericAmount = Number(amount);
-    if (appMode !== "personal" && !businessId) {
+    const requiresBusinessWorkspace = appMode === "business" || (appMode === "both" && entryMode === "business");
+    if (requiresBusinessWorkspace && !businessId) {
       setFormError(copy.saveFailed);
       return;
     }
@@ -211,13 +215,19 @@ export default function FinancialEntriesPanel({ appMode, businessId = null, dash
       const result = editingId
         ? await supabase.from("financial_entries").update(payload).eq("id", editingId).select("id").maybeSingle()
         : await supabase.from("financial_entries").insert(payload).select("id").single();
-      if (result.error || !result.data) {
+      if (result.error) {
+        logSupabaseError("financial_entries.save", result.error);
+        setFormError(copy.saveFailed);
+        return;
+      }
+      if (!result.data) {
         setFormError(copy.saveFailed);
         return;
       }
       closeForm();
       setReloadKey((value) => value + 1);
-    } catch {
+    } catch (saveError) {
+      logSupabaseError("financial_entries.save", saveError);
       setFormError(copy.saveFailed);
     } finally {
       setIsSaving(false);
@@ -235,12 +245,14 @@ export default function FinancialEntriesPanel({ appMode, businessId = null, dash
         .select("id")
         .maybeSingle();
       if (error || !data) {
+        if (error) logSupabaseError("financial_entries.delete", error);
         setLoadError(copy.deleteFailed);
         return;
       }
       setEntries((current) => current.filter((item) => item.id !== entry.id));
       setReloadKey((value) => value + 1);
-    } catch {
+    } catch (deleteError) {
+      logSupabaseError("financial_entries.delete", deleteError);
       setLoadError(copy.deleteFailed);
     }
   }
@@ -266,6 +278,7 @@ export default function FinancialEntriesPanel({ appMode, businessId = null, dash
       if (entryTypeFilter) query = query.eq("entry_type", entryTypeFilter);
       const { data, error } = await query;
       if (error) {
+        logSupabaseError("financial_entries.loadMore", error);
         setLoadMoreError(copy.loadFailed);
         return;
       }
@@ -273,7 +286,8 @@ export default function FinancialEntriesPanel({ appMode, businessId = null, dash
       setEntries((current) => [...current, ...loaded]);
       setHasMore(loaded.length === PAGE_SIZE);
       setLoadError("");
-    } catch {
+    } catch (loadMoreError) {
+      logSupabaseError("financial_entries.loadMore", loadMoreError);
       setLoadMoreError(copy.loadFailed);
     } finally {
       setIsLoadingMore(false);

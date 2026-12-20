@@ -10,6 +10,7 @@ The versioned SQL migrations in `supabase/migrations/` are authoritative. The Ty
 
 ```mermaid
 erDiagram
+  AUTH_USERS ||--|| PROFILES : configures
   AUTH_USERS ||--o{ FINANCIAL_ENTRIES : creates
   AUTH_USERS ||--o{ CUSTOMERS : creates
   AUTH_USERS ||--o{ PRODUCTS : creates
@@ -24,7 +25,9 @@ erDiagram
   CUSTOMERS o|--o{ INVOICES : receives
 ```
 
-`auth.users` is managed by Supabase Auth. The app-owned tables are `financial_entries`, `customers`, `products`, `invoices`, `businesses`, and `business_members`.
+`auth.users` is managed by Supabase Auth. The app-owned tables are `profiles`, `financial_entries`, `customers`, `products`, `invoices`, `businesses`, and `business_members`.
+
+`profiles` stores each account's nullable `workspace_mode` (`personal`, `business`, or `both`). A null value means the user has not completed workspace selection. An Auth insert trigger creates the profile row, and the migration backfills existing Auth users without replacing saved profiles.
 
 ## 3. Tables and key fields
 
@@ -36,6 +39,7 @@ erDiagram
 | `invoices` | Invoice header and line items | `user_id`, nullable `business_id`, optional `customer_id`, `invoice_number`, JSONB `items`, `subtotal`, `total`, dates, `status` |
 | `businesses` | Shared business workspace | `owner_id`, `name` |
 | `business_members` | User-to-business membership and role | `business_id`, `user_id`, `role` |
+| `profiles` | Per-user workspace preference | `user_id`, nullable `workspace_mode` |
 
 `business_id` is nullable on ledger and business-record tables. Null business IDs are used for personal and legacy user-owned records. Invoice line items are JSONB objects with `description`, `quantity`, and `unit_price` fields.
 
@@ -47,7 +51,7 @@ Indexes support per-user date browsing, customer/product listing, invoice date/s
 
 ## 5. Access control
 
-RLS is enabled for all six application-owned tables. Personal or legacy records with a null `business_id` are scoped to their `user_id`. Business-scoped records are visible to workspace members and mutation permissions vary by role and table.
+RLS is enabled for all seven application-owned tables. Profile rows are readable and writable only by the matching `auth.uid()`. Personal or legacy financial records with a null `business_id` are scoped to their `user_id`. Business-scoped records are visible to workspace members and mutation permissions vary by role and table.
 
 | Operation | Personal / null `business_id` | Business-scoped records |
 | --- | --- | --- |
@@ -58,6 +62,7 @@ RLS is enabled for all six application-owned tables. Personal or legacy records 
 | Update customers/products/invoices | Owning user | Owner, admin, or staff |
 | Delete customers/products/invoices | Owning user | Owner or admin |
 | Manage membership | Not applicable | Owner/admin functions; owner membership is protected from role change, upsert, and removal |
+| Read/update workspace preference | Own `profiles` row only | Stored per user, not shared with business members |
 
 Invoice insert and update policies verify that a selected customer belongs to the same user or business. Updates cannot change the original `user_id` or `business_id`; database triggers protect that scope. The `viewer` role is read-only. RLS is the authorization boundary; client-side filters and the selected workspace ID are not security controls.
 
@@ -72,6 +77,8 @@ Business helper and membership functions are defined in the business-roles migra
 | `20261216000001_limit_financial_entry_description.sql` | Adds the 160-character description limit |
 | `20261218000000_add_business_modules.sql` | Adds customers, products, invoices, indexes, grants, and RLS |
 | `20261218000001_add_business_roles.sql` | Adds businesses, memberships, role-aware policies, and membership functions |
+| `20261220000000_harden_business_role_policies.sql` | Restricts role mutations, blocks ownership/workspace reassignment, and tightens record/customer policy checks |
+| `20261220000001_add_profiles_workspace_mode.sql` | Adds per-user workspace preference, auth-user profile creation, backfill, and self-only RLS |
 
 ## 7. Validation
 

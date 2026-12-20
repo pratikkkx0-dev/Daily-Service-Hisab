@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FileDown, RefreshCw } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { logSupabaseError } from "@/lib/supabase/log-error";
 import type { FinancialEntry, FinancialEntryMode } from "@/lib/supabase/database.types";
 
 type Language = "en" | "hi" | "mr" | "hinglish";
@@ -121,7 +122,7 @@ export default function MonthlyReportPanel({ appMode, language, businessId = nul
 
       const startDate = `${selectedYear}-${String(selectedMonth).padStart(2, "0")}-01`;
       const endDate = new Date(selectedYear, selectedMonth, 0);
-      const endDateStr = endDate.toISOString().slice(0, 10);
+      const endDateStr = `${endDate.getFullYear()}-${String(endDate.getMonth() + 1).padStart(2, "0")}-${String(endDate.getDate()).padStart(2, "0")}`;
 
       let query = createClient()
         .from("financial_entries")
@@ -139,7 +140,11 @@ export default function MonthlyReportPanel({ appMode, language, businessId = nul
       const result = await query;
       if (result.error) throw result.error;
       setEntries(result.data ?? []);
-    } catch { setEntries([]); setError(text.failed); }
+    } catch (reportError) {
+      logSupabaseError("monthly_report.load", reportError);
+      setEntries([]);
+      setError(text.failed);
+    }
     finally { setLoading(false); }
   }, [appMode, businessId, selectedMonth, selectedYear, text.failed]);
 

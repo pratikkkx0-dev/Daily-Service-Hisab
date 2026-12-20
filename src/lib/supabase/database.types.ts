@@ -2,7 +2,15 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type FinancialEntryType = "income" | "expense";
 export type FinancialEntryMode = "personal" | "business";
 export type InvoiceStatus = "draft" | "sent" | "paid" | "overdue" | "cancelled";
+export type WorkspaceMode = "personal" | "business" | "both";
 export type BusinessRole = "owner" | "admin" | "accountant" | "staff" | "viewer";
+
+export type Profile = {
+  user_id: string;
+  workspace_mode: WorkspaceMode | null;
+  created_at: string;
+  updated_at: string;
+};
 
 export type FinancialEntry = {
   id: string;
@@ -84,6 +92,7 @@ export type Database = {
         business_id?: string | null;
       }, Partial<FinancialEntry>>;
       invoices: Table<Invoice, Omit<Invoice, "id" | "user_id" | "created_at" | "updated_at" | "business_id"> & { business_id?: string | null } & Partial<Pick<Invoice, "id" | "user_id" | "created_at" | "updated_at">>, Partial<Invoice>>;
+      profiles: Table<Profile, Omit<Profile, "created_at" | "updated_at"> & Partial<Pick<Profile, "created_at" | "updated_at">>, Partial<Profile>>;
       products: Table<Product, Omit<Product, "id" | "user_id" | "created_at" | "updated_at" | "business_id"> & { business_id?: string | null } & Partial<Pick<Product, "id" | "user_id" | "created_at" | "updated_at">>, Partial<Product>>;
     };
     Views: Record<string, never>;

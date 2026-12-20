@@ -1,5 +1,5 @@
 begin;
-select plan(23);
+select plan(25);
 
 insert into auth.users (id, email)
 values
@@ -20,8 +20,8 @@ select ok(has_table_privilege('authenticated', 'public.financial_entries', 'dele
 set local role authenticated;
 set local request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
 select results_eq(
-  $$insert into public.financial_entries (entry_type, description, amount)
-    values ('expense', 'Groceries', 125.50)
+  $$insert into public.financial_entries (entry_type, description, amount, occurred_on)
+    values ('expense', 'Groceries', 125.50, '2026-12-15')
     returning user_id::text$$,
   array['11111111-1111-1111-1111-111111111111'],
   'owner can create an entry assigned to their account'
@@ -57,6 +57,16 @@ select results_eq(
   array['Groceries'],
   'owner can read their entry'
 );
+select is(
+  (select count(*) from public.financial_entries where occurred_on >= '2026-12-15' and occurred_on <= '2026-12-15'),
+  1::bigint,
+  'date-range report can read the owner entry'
+);
+select is(
+  (select count(*) from public.financial_entries where occurred_on >= '2026-12-01' and occurred_on <= '2026-12-31'),
+  1::bigint,
+  'monthly report can read the owner entry'
+);
 select results_eq(
   $$update public.financial_entries set description = 'Updated groceries'
     returning description$$,
@@ -65,8 +75,8 @@ select results_eq(
 );
 select throws_ok(
   $$update public.financial_entries set user_id = '22222222-2222-2222-2222-222222222222'$$,
-  '42501',
-  null,
+  'P0001',
+  'Record ownership and business scope cannot be changed',
   'owner cannot reassign an entry to another account'
 );
 select results_eq(

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Download, RefreshCw } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { logSupabaseError } from "@/lib/supabase/log-error";
 import type { FinancialEntry, FinancialEntryMode, FinancialEntryType } from "@/lib/supabase/database.types";
 
 type Language = "en" | "hi" | "mr" | "hinglish";
@@ -16,7 +17,7 @@ const copy = {
 } as const;
 
 const currency = (value: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(value);
-const dateValue = (date: Date) => date.toISOString().slice(0, 10);
+const dateValue = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
 export default function ReportsPanel({ appMode, language, businessId = null }: Props) {
   const text = copy[language];
@@ -44,7 +45,11 @@ export default function ReportsPanel({ appMode, language, businessId = null }: P
       const result = await query;
       if (result.error) throw result.error;
       setEntries(result.data ?? []);
-    } catch { setEntries([]); setError(text.failed); }
+    } catch (reportError) {
+      logSupabaseError("reports.load", reportError);
+      setEntries([]);
+      setError(text.failed);
+    }
     finally { setLoading(false); }
   }, [appMode, businessId, from, mode, text.failed, to, type]);
 

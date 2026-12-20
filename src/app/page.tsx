@@ -2,9 +2,12 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import type { User } from "@supabase/supabase-js";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import { logSupabaseError } from "@/lib/supabase/log-error";
 import SampleDashboard from "@/dashboards/SampleDashboard";
 import type { EntryCopy } from "@/dashboards/FinancialEntriesPanel";
+import type { WorkspaceMode } from "@/lib/supabase/database.types";
 import {
   ArrowLeft, ArrowRight, BriefcaseBusiness, Check,
   Eye, EyeOff, MessageSquareText, ReceiptText, ShieldCheck, Smartphone,
@@ -13,7 +16,7 @@ import {
 
 type Screen = "welcome" | "auth" | "otp" | "modes" | "dashboard";
 type AuthMode = "login" | "signup";
-type AppMode = "personal" | "business" | "both";
+type AppMode = WorkspaceMode;
 type Language = "en" | "hi" | "mr" | "hinglish";
 
 function getTimeGreeting(hour: number, language: Language) {
@@ -158,19 +161,17 @@ export default function Page() {
     const supabase = createClient();
     let active = true;
     void supabase.auth.getUser().then(({ data, error: authError }) => {
-      if (active && !authError && data.user) {
-        setUserLabel(data.user.user_metadata.full_name || data.user.email || data.user.phone || "Account");
-        setScreen("dashboard");
-      }
+      if (authError) logSupabaseError("auth.getUser", authError);
+      if (active && data.user) void routeAuthenticatedUser(data.user);
     });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_OUT") {
         setUserLabel("");
         setScreen("welcome");
       } else if (event === "SIGNED_IN" && session?.user) {
-        setUserLabel(session.user.user_metadata.full_name || session.user.email || session.user.phone || "Account");
-        const provider = session.user.app_metadata?.provider;
-        setScreen(provider === "google" ? "dashboard" : "modes");
+        window.setTimeout(() => {
+          if (active) void routeAuthenticatedUser(session.user);
+        }, 0);
       }
     });
     return () => {
@@ -187,6 +188,92 @@ export default function Page() {
       return null;
     }
     return createClient();
+  }
+
+  async function routeAuthenticatedUser(user: User) {
+    const supabase = getSupabaseClient();
+    if (!supabase) return;
+
+    setUserLabel(user.user_metadata.full_name || user.email || user.phone || "Account");
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("workspace_mode")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (profileError) {
+      logSupabaseError("profiles.loadWorkspaceMode", profileError);
+      setError("Could not load workspace settings. Please try again.");
+      setScreen("auth");
+      return;
+    }
+
+    let savedWorkspaceMode = profile?.workspace_mode ?? null;
+    if (!profile) {
+      const { error: createProfileError } = await supabase
+        .from("profiles")
+        .upsert({ user_id: user.id, workspace_mode: null }, { onConflict: "user_id", ignoreDuplicates: true });
+      if (createProfileError) {
+        logSupabaseError("profiles.create", createProfileError);
+        setError("Could not load workspace settings. Please try again.");
+        setScreen("auth");
+        return;
+      }
+      const { data: createdProfile, error: reloadProfileError } = await supabase
+        .from("profiles")
+        .select("workspace_mode")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (reloadProfileError) {
+        logSupabaseError("profiles.reloadWorkspaceMode", reloadProfileError);
+        setError("Could not load workspace settings. Please try again.");
+        setScreen("auth");
+        return;
+      }
+      savedWorkspaceMode = createdProfile?.workspace_mode ?? null;
+    }
+
+    const workspaceMode = savedWorkspaceMode;
+    if (workspaceMode === "personal" || workspaceMode === "business" || workspaceMode === "both") {
+      setAppMode(workspaceMode);
+      setScreen("dashboard");
+    } else {
+      setAppMode("personal");
+      setScreen("modes");
+    }
+  }
+
+  async function saveWorkspaceMode(mode: AppMode) {
+    const supabase = getSupabaseClient();
+    if (!supabase) return false;
+
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError) {
+      logSupabaseError("auth.getUserForWorkspaceSave", userError);
+      setError("Could not save workspace settings. Please try again.");
+      return false;
+    }
+    if (!user) {
+      setError("Please sign in again to save workspace settings.");
+      setScreen("auth");
+      return false;
+    }
+
+    const { error: saveError } = await supabase.from("profiles").upsert({
+      user_id: user.id,
+      workspace_mode: mode,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: "user_id" });
+    if (saveError) {
+      logSupabaseError("profiles.saveWorkspaceMode", saveError);
+      setError("Could not save workspace settings. Please try again.");
+      return false;
+    }
+
+    setAppMode(mode);
+    setError("");
+    if (screen === "modes") setScreen("dashboard");
+    return true;
   }
 
   async function requestOtp() {
@@ -209,6 +296,7 @@ export default function Page() {
     });
     setAuthBusy(false);
     if (authError) {
+      logSupabaseError("auth.signInWithOtp", authError);
       setError(authError.message);
       return;
     }
@@ -225,11 +313,13 @@ export default function Page() {
     setAuthBusy(true);
     const { data, error: authError } = await supabase.auth.verifyOtp({ phone: `+91${phone}`, token: otp.join(""), type: "sms" });
     setAuthBusy(false);
-    if (authError) return setError(authError.message);
-    if (data.user) setUserLabel(data.user.user_metadata.full_name || data.user.email || data.user.phone || "Account");
+    if (authError) {
+      logSupabaseError("auth.verifyOtp", authError);
+      return setError(authError.message);
+    }
     setError("");
     setNotice("");
-    setScreen("modes");
+    if (data.user) await routeAuthenticatedUser(data.user);
   }
 
   async function submitPassword(event: React.FormEvent<HTMLFormElement>) {
@@ -257,6 +347,7 @@ export default function Page() {
       : await supabase.auth.signInWithPassword({ ...credentials, password });
     setAuthBusy(false);
     if (result.error) {
+      logSupabaseError(authMode === "signup" ? "auth.signUp" : "auth.signInWithPassword", result.error);
       setError(result.error.message);
       return;
     }
@@ -265,10 +356,9 @@ export default function Page() {
       setNotice("Check your email or phone for a confirmation message, then log in.");
       return;
     }
-    setUserLabel(result.data.user?.user_metadata.full_name || result.data.user?.email || result.data.user?.phone || "Account");
     setError("");
     setNotice("");
-    setScreen("modes");
+    if (result.data.user) await routeAuthenticatedUser(result.data.user);
   }
 
   async function requestPasswordReset() {
@@ -283,12 +373,16 @@ export default function Page() {
       const { error: authError } = await supabase.auth.resetPasswordForEmail(email, {
         redirectTo: `${window.location.origin}/auth/callback?next=/auth/update-password`,
       });
-      if (authError) setError(authError.message);
+      if (authError) {
+        logSupabaseError("auth.requestPasswordReset", authError);
+        setError(authError.message);
+      }
       else {
         setError("");
         setNotice("If an account exists for this email, a password reset link has been sent.");
       }
-    } catch {
+    } catch (resetError) {
+      logSupabaseError("auth.requestPasswordReset", resetError);
       setError("Could not request a password reset. Please try again.");
     } finally {
       setAuthBusy(false);
@@ -304,7 +398,10 @@ export default function Page() {
       options: { redirectTo: `${window.location.origin}/auth/callback` },
     });
     setAuthBusy(false);
-    if (authError) setError(authError.message);
+    if (authError) {
+      logSupabaseError("auth.signInWithGoogle", authError);
+      setError(authError.message);
+    }
   }
 
   function handleOtpPaste(event: React.ClipboardEvent<HTMLDivElement>) {
@@ -350,10 +447,13 @@ export default function Page() {
             const supabase = getSupabaseClient();
             if (!supabase) return;
             const { error: authError } = await supabase.auth.signOut();
-            if (authError) setError(authError.message);
+            if (authError) {
+              logSupabaseError("auth.signOut", authError);
+              setError(authError.message);
+            }
           })();
         }}
-        onModeChange={(mode) => { setAppMode(mode); setDashboardTab("home"); }}
+        onModeChange={(mode) => { void saveWorkspaceMode(mode).then((saved) => { if (saved) setDashboardTab("home"); }); }}
         onLanguageChange={setLanguage}
         onBusinessChange={setBusinessId}
       />
@@ -423,7 +523,7 @@ export default function Page() {
             <button aria-pressed={appMode === "business"} className={appMode === "business" ? "selected" : ""} onClick={() => setAppMode("business")}><span><BriefcaseBusiness /></span><span><strong>{t.business}</strong><small>{t.businessDetail}</small></span>{appMode === "business" && <Check />}</button>
             <button aria-pressed={appMode === "both"} className={appMode === "both" ? "selected" : ""} onClick={() => setAppMode("both")}><span><Smartphone /></span><span><strong>{t.both}</strong><small>{t.bothDetail}</small></span>{appMode === "both" && <Check />}</button>
           </div>
-          <button className="primary-button" onClick={() => setScreen("dashboard")}>{t.openWorkspace}<ArrowRight size={18} /></button>
+          <button className="primary-button" onClick={() => void saveWorkspaceMode(appMode)}>{t.openWorkspace}<ArrowRight size={18} /></button>
         </div>}
       </section>
     </main>

@@ -118,6 +118,32 @@ describe("FinancialEntriesPanel", () => {
     expect(await screen.findByText("Tea")).toBeTruthy();
   });
 
+  it("allows personal entries in both mode when no business is selected", async () => {
+    const user = userEvent.setup();
+    const initialQuery = makeQuery({ data: [], error: null });
+    const insertQuery = makeQuery({ data: { id: "entry-personal" }, error: null });
+    const refreshQuery = makeQuery({ data: [makeEntry({ id: "entry-personal", description: "Chaha patti", amount: 10 })], error: null });
+    configureQueries(initialQuery, insertQuery, refreshQuery);
+
+    renderPanel("both");
+    await screen.findByText("No matching entries yet.");
+    await user.click(screen.getByRole("button", { name: "Add expense" }));
+    await user.type(screen.getByLabelText("Description"), "Chaha patti");
+    await user.type(screen.getByLabelText("Amount"), "10");
+    fireEvent.change(screen.getByLabelText("Date"), { target: { value: "2026-12-20" } });
+    await user.click(screen.getByRole("button", { name: "Save entry" }));
+
+    await waitFor(() => expect(insertQuery.insert).toHaveBeenCalledWith(expect.objectContaining({
+      entry_mode: "personal",
+      entry_type: "expense",
+      description: "Chaha patti",
+      amount: 10,
+      occurred_on: "2026-12-20",
+      business_id: null,
+    })));
+    expect(await screen.findByText("Chaha patti")).toBeTruthy();
+  });
+
   it("uses a stable cursor when loading the next page", async () => {
     const firstPage = Array.from({ length: 50 }, (_, index) => makeEntry({
       id: `entry-${index}`,
