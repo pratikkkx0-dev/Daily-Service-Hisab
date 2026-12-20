@@ -75,14 +75,15 @@ npm install
 if (-not (Test-Path .env.local)) { Copy-Item .env.example .env.local }
 ```
 
-Set the public project URL and publishable key in `.env.local`:
+Set the public project URL and publishable key in .env.local:
 
-```dotenv
+`dotenv
 NEXT_PUBLIC_SUPABASE_URL=...
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=...
-```
+ADMIN_EMAIL=you@example.com
+`
 
-Use the publishable/anon key only. Keep `.env.local` private and out of version control.
+Use the publishable/anon key only. Keep .env.local private and out of version control. ADMIN_EMAIL is server-only (no NEXT_PUBLIC_ prefix) and is used for the admin panel access check.
 
 ### 2. Start a local Supabase stack (optional)
 
@@ -99,6 +100,13 @@ Copy the local API URL and publishable key shown by `supabase status` into `.env
 ### 3. Configure authentication
 
 Enable the providers you intend to use in Supabase Auth. Google OAuth requires a Google Web OAuth client and matching Supabase provider settings. Add the app callback URL (`http://localhost:3000/auth/callback` for local development) to the Supabase redirect allow-list. Phone OTP delivery requires a configured provider or local test OTP settings.
+
+### 3b. Configure admin panel (optional)
+
+1. Create and confirm the admin account in Supabase Auth (email confirmation must be complete).
+2. Set `ADMIN_EMAIL` in `.env.local` to that same email.
+3. Run `docs/admin-panel-supabase.sql` in the Supabase SQL Editor (it sets the admin allowlist, profile role/language rules, admin RLS/functions, and normal-user own-profile RLS needed for workspace save). Re-running is safe (idempotent) and does not delete data.
+4. Sign in with that admin email and open `/admin`.
 
 ### 4. Run the app
 
@@ -132,6 +140,7 @@ npx supabase test db    # Run local pgTAP database tests
 
 - [System architecture and workflows](./docs/DIAGRAMS.md)
 - [Database design, access rules, and migrations](./docs/DATABASE_DESIGN.md)
+- [Admin panel Supabase SQL setup](./docs/admin-panel-supabase.sql)
 - [Project Report](./docs/PROJECT_REPORT.md)
 - [Screenshot inventory and capture notes](./docs/SCREENSHOTS.md)
 
