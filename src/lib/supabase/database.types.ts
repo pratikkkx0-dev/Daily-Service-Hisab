@@ -4,11 +4,31 @@ export type FinancialEntryMode = "personal" | "business";
 export type InvoiceStatus = "draft" | "sent" | "paid" | "overdue" | "cancelled";
 export type WorkspaceMode = "personal" | "business" | "both";
 export type BusinessRole = "owner" | "admin" | "accountant" | "staff" | "viewer";
+export type AppLanguage = "en" | "hi" | "mr" | "hinglish";
 
 export type Profile = {
   user_id: string;
   workspace_mode: WorkspaceMode | null;
+  language: AppLanguage;
+  role: "user" | "admin";
   created_at: string;
+  updated_at: string;
+};
+
+export type AdminUser = {
+  user_id: string;
+  email: string | null;
+  full_name: string | null;
+  workspace_mode: WorkspaceMode | null;
+  language: AppLanguage;
+  role: "user" | "admin";
+  created_at: string;
+};
+
+export type AppSettings = {
+  id: boolean;
+  app_name: string;
+  support_whatsapp: string;
   updated_at: string;
 };
 
@@ -92,8 +112,9 @@ export type Database = {
         business_id?: string | null;
       }, Partial<FinancialEntry>>;
       invoices: Table<Invoice, Omit<Invoice, "id" | "user_id" | "created_at" | "updated_at" | "business_id"> & { business_id?: string | null } & Partial<Pick<Invoice, "id" | "user_id" | "created_at" | "updated_at">>, Partial<Invoice>>;
-      profiles: Table<Profile, Omit<Profile, "created_at" | "updated_at"> & Partial<Pick<Profile, "created_at" | "updated_at">>, Partial<Profile>>;
+      profiles: Table<Profile, Omit<Profile, "created_at" | "updated_at" | "language" | "role"> & Partial<Pick<Profile, "created_at" | "updated_at" | "language" | "role">>, Partial<Profile>>;
       products: Table<Product, Omit<Product, "id" | "user_id" | "created_at" | "updated_at" | "business_id"> & { business_id?: string | null } & Partial<Pick<Product, "id" | "user_id" | "created_at" | "updated_at">>, Partial<Product>>;
+      app_settings: Table<AppSettings, Omit<AppSettings, "updated_at"> & Partial<Pick<AppSettings, "updated_at">>, Partial<AppSettings>>;
     };
     Views: Record<string, never>;
     Functions: {
@@ -102,6 +123,9 @@ export type Database = {
       get_business_members: { Args: { p_business_id: string }; Returns: BusinessMember[] };
       update_business_member_role: { Args: { p_business_id: string; p_user_id: string; p_role: Exclude<BusinessRole, "owner"> }; Returns: undefined };
       remove_business_member: { Args: { p_business_id: string; p_user_id: string }; Returns: undefined };
+      admin_list_users: { Args: { p_limit: number; p_offset: number }; Returns: AdminUser[] };
+      admin_update_user: { Args: { p_user_id: string; p_full_name: string; p_workspace_mode: WorkspaceMode | null; p_language: AppLanguage }; Returns: undefined };
+      admin_delete_user: { Args: { p_user_id: string }; Returns: undefined };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;

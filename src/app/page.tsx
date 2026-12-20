@@ -178,6 +178,7 @@ export default function Page() {
       active = false;
       subscription.unsubscribe();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const t = copy[language];
