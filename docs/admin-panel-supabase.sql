@@ -72,6 +72,8 @@ grant execute on function public.is_admin() to authenticated;
 
 -- Keep profile roles outside user-editable columns. The app can only edit
 -- workspace_mode and language; owner-run SQL provisioning manages role.
+-- Normal users must also be able to read/create/update only their own profile row
+-- (required for workspace save). Role stays admin-only because role is not granted.
 revoke all on table public.profiles from anon, authenticated;
 grant select on table public.profiles to authenticated;
 grant insert (user_id, workspace_mode, language, created_at, updated_at)
@@ -82,6 +84,24 @@ grant update (workspace_mode, language, updated_at)
 drop policy if exists "Admins can manage all profiles" on public.profiles;
 create policy "Admins can manage all profiles" on public.profiles
   for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- Ensure normal authenticated users can manage only their own profile row.
+-- Role remains admin-only because column grants do not include role.
+drop policy if exists "Users can read their own profile" on public.profiles;
+create policy "Users can read their own profile" on public.profiles
+  for select to authenticated
+  using ((select auth.uid()) = user_id);
+
+drop policy if exists "Users can create their own profile" on public.profiles;
+create policy "Users can create their own profile" on public.profiles
+  for insert to authenticated
+  with check ((select auth.uid()) = user_id);
+
+drop policy if exists "Users can update their own profile" on public.profiles;
+create policy "Users can update their own profile" on public.profiles
+  for update to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
 
 create or replace function public.handle_new_user_profile()
 returns trigger

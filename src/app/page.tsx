@@ -107,6 +107,7 @@ export default function Page() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
+  const [workspaceBusy, setWorkspaceBusy] = useState(false);
   const [userLabel, setUserLabel] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
@@ -245,36 +246,64 @@ export default function Page() {
   }
 
   async function saveWorkspaceMode(mode: AppMode) {
+    if (workspaceBusy) return false;
+    if (mode !== "personal" && mode !== "business" && mode !== "both") {
+      setError("Invalid workspace mode.");
+      return false;
+    }
+
     const supabase = getSupabaseClient();
     if (!supabase) return false;
 
-    const { data: { user }, error: userError } = await supabase.auth.getUser();
-    if (userError) {
-      logSupabaseError("auth.getUserForWorkspaceSave", userError);
-      setError("Could not save workspace settings. Please try again.");
-      return false;
-    }
-    if (!user) {
-      setError("Please sign in again to save workspace settings.");
-      setScreen("auth");
-      return false;
-    }
-
-    const { error: saveError } = await supabase.from("profiles").upsert({
-      user_id: user.id,
-      workspace_mode: mode,
-      updated_at: new Date().toISOString(),
-    }, { onConflict: "user_id" });
-    if (saveError) {
-      logSupabaseError("profiles.saveWorkspaceMode", saveError);
-      setError("Could not save workspace settings. Please try again.");
-      return false;
-    }
-
-    setAppMode(mode);
+    setWorkspaceBusy(true);
     setError("");
-    if (screen === "modes") setScreen("dashboard");
-    return true;
+    try {
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      if (userError) {
+        logSupabaseError("auth.getUserForWorkspaceSave", userError);
+        setError(`Could not save workspace settings: ${userError.message || "auth error"}`);
+        return false;
+      }
+      if (!user) {
+        setError("Please sign in again to save workspace settings.");
+        setScreen("auth");
+        return false;
+      }
+
+      const { error: profileReadError } = await supabase
+        .from("profiles")
+        .select("user_id")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (profileReadError) {
+        logSupabaseError("profiles.readBeforeWorkspaceSave", profileReadError);
+        setError(`Could not save workspace settings: ${profileReadError.message || "profile read failed"}`);
+        return false;
+      }
+
+      const { error: saveError } = await supabase.from("profiles").upsert({
+        user_id: user.id,
+        workspace_mode: mode,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: "user_id" });
+      if (saveError) {
+        logSupabaseError("profiles.saveWorkspaceMode", saveError);
+        setError(`Could not save workspace settings: ${saveError.message || "save failed"}`);
+        return false;
+      }
+
+      setAppMode(mode);
+      setError("");
+      if (screen === "modes") setScreen("dashboard");
+      return true;
+    } catch (saveError) {
+      logSupabaseError("profiles.saveWorkspaceMode.unexpected", saveError);
+      const message = saveError instanceof Error ? saveError.message : "unexpected error";
+      setError(`Could not save workspace settings: ${message}`);
+      return false;
+    } finally {
+      setWorkspaceBusy(false);
+    }
   }
 
   async function requestOtp() {
@@ -520,11 +549,12 @@ export default function Page() {
         {screen === "modes" && <div key="modes" className="screen-card mode-card">
           <p className="eyebrow">{t.chooseWorkspace}</p><h1>{t.chooseMode}</h1><p className="muted">{t.modeHint}</p>
           <div className="mode-options">
-            <button aria-pressed={appMode === "personal"} className={appMode === "personal" ? "selected" : ""} onClick={() => setAppMode("personal")}><span><UserRound /></span><span><strong>{t.personal}</strong><small>{t.personalDetail}</small></span>{appMode === "personal" && <Check />}</button>
-            <button aria-pressed={appMode === "business"} className={appMode === "business" ? "selected" : ""} onClick={() => setAppMode("business")}><span><BriefcaseBusiness /></span><span><strong>{t.business}</strong><small>{t.businessDetail}</small></span>{appMode === "business" && <Check />}</button>
-            <button aria-pressed={appMode === "both"} className={appMode === "both" ? "selected" : ""} onClick={() => setAppMode("both")}><span><Smartphone /></span><span><strong>{t.both}</strong><small>{t.bothDetail}</small></span>{appMode === "both" && <Check />}</button>
+            <button aria-pressed={appMode === "personal"} className={appMode === "personal" ? "selected" : ""} disabled={workspaceBusy} onClick={() => { setError(""); setAppMode("personal"); }}><span><UserRound /></span><span><strong>{t.personal}</strong><small>{t.personalDetail}</small></span>{appMode === "personal" && <Check />}</button>
+            <button aria-pressed={appMode === "business"} className={appMode === "business" ? "selected" : ""} disabled={workspaceBusy} onClick={() => { setError(""); setAppMode("business"); }}><span><BriefcaseBusiness /></span><span><strong>{t.business}</strong><small>{t.businessDetail}</small></span>{appMode === "business" && <Check />}</button>
+            <button aria-pressed={appMode === "both"} className={appMode === "both" ? "selected" : ""} disabled={workspaceBusy} onClick={() => { setError(""); setAppMode("both"); }}><span><Smartphone /></span><span><strong>{t.both}</strong><small>{t.bothDetail}</small></span>{appMode === "both" && <Check />}</button>
           </div>
-          <button className="primary-button" onClick={() => void saveWorkspaceMode(appMode)}>{t.openWorkspace}<ArrowRight size={18} /></button>
+          {error && <p className="error-message" role="alert">{error}</p>}
+          <button className="primary-button" disabled={workspaceBusy} onClick={() => void saveWorkspaceMode(appMode)}>{workspaceBusy ? "Saving..." : t.openWorkspace}<ArrowRight size={18} /></button>
         </div>}
       </section>
     </main>
