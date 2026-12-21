@@ -23,6 +23,78 @@ export type AdminUser = {
   language: AppLanguage;
   role: "user" | "admin";
   created_at: string;
+  entry_count?: number;
+  business_count?: number;
+  customer_count?: number;
+};
+
+export type AdminOverviewStats = {
+  total_users: number;
+  total_businesses: number;
+  total_entries: number;
+  total_customers: number;
+  new_users_today: number;
+  total_income: number;
+  total_expense: number;
+  net_balance: number;
+  signups_7d: { day: string; count: number }[];
+};
+
+export type AdminBusinessRow = {
+  id: string;
+  name: string;
+  owner_id: string;
+  owner_email: string | null;
+  customer_count: number;
+  invoice_count: number;
+  total_sales: number;
+  created_at: string;
+};
+
+export type AdminCustomerRow = {
+  id: string;
+  name: string;
+  phone: string | null;
+  email: string | null;
+  notes: string | null;
+  business_id: string | null;
+  business_name: string | null;
+  owner_email: string | null;
+  outstanding_balance: number;
+  created_at: string;
+};
+
+export type AdminEntryRow = {
+  id: string;
+  user_id: string;
+  owner_email: string | null;
+  owner_name: string | null;
+  entry_type: FinancialEntryType;
+  amount: number;
+  category: string | null;
+  note: string | null;
+  description: string;
+  occurred_on: string;
+  created_at: string;
+  business_id: string | null;
+};
+
+export type AdminInvoiceRow = {
+  id: string;
+  business_id: string | null;
+  business_name: string | null;
+  owner_email: string | null;
+  customer_id: string | null;
+  customer_name: string | null;
+  invoice_number: string;
+  title: string;
+  status: string;
+  total: number;
+  subtotal: number;
+  issue_date: string;
+  due_date: string | null;
+  notes: string | null;
+  created_at: string;
 };
 
 export type AppSettings = {
@@ -42,6 +114,8 @@ export type FinancialEntry = {
   occurred_on: string;
   created_at: string;
   business_id: string | null;
+  category?: string | null;
+  note?: string | null;
 };
 
 export type Customer = {
@@ -110,6 +184,8 @@ export type Database = {
         occurred_on?: string;
         created_at?: string;
         business_id?: string | null;
+        category?: string | null;
+        note?: string | null;
       }, Partial<FinancialEntry>>;
       invoices: Table<Invoice, Omit<Invoice, "id" | "user_id" | "created_at" | "updated_at" | "business_id"> & { business_id?: string | null } & Partial<Pick<Invoice, "id" | "user_id" | "created_at" | "updated_at">>, Partial<Invoice>>;
       profiles: Table<Profile, Omit<Profile, "created_at" | "updated_at" | "language" | "role"> & Partial<Pick<Profile, "created_at" | "updated_at" | "language" | "role">>, Partial<Profile>>;
@@ -125,7 +201,24 @@ export type Database = {
       remove_business_member: { Args: { p_business_id: string; p_user_id: string }; Returns: undefined };
       admin_list_users: { Args: { p_limit: number; p_offset: number }; Returns: AdminUser[] };
       admin_update_user: { Args: { p_user_id: string; p_full_name: string; p_workspace_mode: WorkspaceMode | null; p_language: AppLanguage }; Returns: undefined };
+      admin_update_user_role_safe: { Args: { p_user_id: string; p_full_name: string; p_workspace_mode: WorkspaceMode | null; p_language: AppLanguage; p_role: "user" | "admin" }; Returns: undefined };
       admin_delete_user: { Args: { p_user_id: string }; Returns: undefined };
+      admin_delete_user_target: { Args: { p_user_id: string; p_confirm_email: string }; Returns: undefined };
+      admin_user_impact: { Args: { p_user_id: string }; Returns: Json };
+      admin_overview_stats: { Args: Record<string, never>; Returns: Json };
+      admin_list_businesses: { Args: { p_limit: number; p_offset: number }; Returns: AdminBusinessRow[] };
+      admin_list_customers: { Args: { p_limit: number; p_offset: number }; Returns: AdminCustomerRow[] };
+      admin_list_entries: { Args: { p_limit: number; p_offset: number }; Returns: AdminEntryRow[] };
+      admin_update_business: { Args: { p_business_id: string; p_name: string }; Returns: undefined };
+      admin_delete_business: { Args: { p_business_id: string; p_confirm_name: string }; Returns: undefined };
+      admin_business_impact: { Args: { p_business_id: string }; Returns: Json };
+      admin_update_customer: { Args: { p_customer_id: string; p_name: string; p_phone: string | null; p_email: string | null; p_notes: string | null }; Returns: undefined };
+      admin_delete_customer: { Args: { p_customer_id: string }; Returns: undefined };
+      admin_update_entry: { Args: { p_entry_id: string; p_description: string; p_amount: number; p_entry_type: FinancialEntryType; p_occurred_on: string; p_category: string | null; p_note: string | null }; Returns: undefined };
+      admin_delete_entry: { Args: { p_entry_id: string }; Returns: undefined };
+      admin_list_invoices: { Args: { p_limit: number; p_offset: number }; Returns: AdminInvoiceRow[] };
+      admin_update_invoice: { Args: { p_invoice_id: string; p_invoice_number: string; p_title: string; p_status: string; p_issue_date: string; p_due_date: string | null; p_notes: string | null }; Returns: undefined };
+      admin_delete_invoice: { Args: { p_invoice_id: string }; Returns: undefined };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
