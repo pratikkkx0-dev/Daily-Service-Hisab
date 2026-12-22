@@ -1,18 +1,27 @@
 "use client";
 
+import { useState } from "react";
 import {
   Bell,
+  Building2,
   Calendar,
   CircleUserRound,
+  Ellipsis,
+  FileText,
   LayoutDashboard,
+  LogOut,
   Menu,
   Package,
   ReceiptText,
+  Settings,
+  Shield,
   TrendingUp,
   UserRound,
   WalletCards,
+  X,
 } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import FinancialEntriesPanel, { type EntryCopy } from "@/dashboards/FinancialEntriesPanel";
 import BusinessModulesPanel from "@/dashboards/BusinessModulesPanel";
 import NotificationsPanel from "@/dashboards/NotificationsPanel";
@@ -98,6 +107,7 @@ export default function SampleDashboard({
   onBusinessChange,
 }: SampleDashboardProps) {
   const personal = appMode === "personal";
+  const [moreOpen, setMoreOpen] = useState(false);
   const initials = userLabel
     .split(/\s+/)
     .map((part) => part[0])
@@ -218,12 +228,35 @@ export default function SampleDashboard({
       </section>
 
       <nav className="bottom-nav" aria-label="Mobile navigation">
-        <button type="button" className={dashboardTab === "home" ? "active" : ""} onClick={() => onTabChange("home")}><LayoutDashboard /><span>{copy.home}</span></button>
-        <button type="button" className={dashboardTab === "expenses" || dashboardTab === "customers" ? "active" : ""} onClick={() => onTabChange(personal ? "expenses" : "customers")}>{personal ? <WalletCards /> : <UserRound />}<span>{personal ? copy.expenses : copy.customers}</span></button>
-        <button type="button" className={`create-button ${dashboardTab === "sales" || (personal && dashboardTab === "expenses") ? "active" : ""}`} aria-label={copy.createNew} onClick={() => onTabChange(personal ? "expenses" : "sales")}><span>+</span></button>
-        <button type="button" className={dashboardTab === "monthly-report" || dashboardTab === "records" || dashboardTab === "invoices" ? "active" : ""} onClick={() => onTabChange(personal ? "monthly-report" : "invoices")}><Calendar /><span>{personal ? copy.monthlyReport : copy.invoices}</span></button>
-        <button type="button" className={dashboardTab === "profile" ? "active" : ""} onClick={() => onTabChange("profile")}><CircleUserRound /><span>{copy.profile}</span></button>
+        <button type="button" className={dashboardTab === "home" ? "active" : ""} onClick={() => { setMoreOpen(false); onTabChange("home"); }}><LayoutDashboard /><span>{copy.home}</span></button>
+        <button type="button" className={dashboardTab === "expenses" || dashboardTab === "bills" || dashboardTab === "sales" || dashboardTab === "records" ? "active" : ""} onClick={() => { setMoreOpen(false); onTabChange(personal ? "expenses" : "invoices"); }}><WalletCards /><span>{personal ? copy.expenses : copy.invoices}</span></button>
+        <button type="button" className="create-button" aria-label={copy.createNew} onClick={() => { setMoreOpen(false); onTabChange(personal ? "expenses" : "sales"); }}><span>+</span></button>
+        <button type="button" className={dashboardTab === "customers" || dashboardTab === "products" || dashboardTab === "monthly-report" || dashboardTab === "reports" ? "active" : ""} onClick={() => { setMoreOpen(false); onTabChange(personal ? "monthly-report" : "customers"); }}>{personal ? <Calendar /> : <UserRound />}<span>{personal ? copy.monthlyReport : copy.customers}</span></button>
+        <button type="button" className={moreOpen || dashboardTab === "profile" ? "active" : ""} onClick={() => setMoreOpen((value) => !value)} aria-expanded={moreOpen} aria-haspopup="dialog"><Ellipsis /><span>More</span></button>
       </nav>
+
+      {moreOpen && (
+        <div className="mobile-more-backdrop" onClick={() => setMoreOpen(false)}>
+          <div className="mobile-more-sheet" role="dialog" aria-modal="true" aria-label="More" onClick={(event) => event.stopPropagation()}>
+            <div className="sheet-grip" />
+            <div className="mobile-more-head">
+              <strong>More</strong>
+              <button type="button" className="icon-button" aria-label="Close" onClick={() => setMoreOpen(false)}><X size={18} /></button>
+            </div>
+            <div className="mobile-more-group">
+              <button type="button" className="mobile-more-row" onClick={() => { onTabChange("reports"); setMoreOpen(false); }}><span className="mobile-more-icon"><TrendingUp size={18} /></span><span>Reports</span><span className="mobile-more-chevron">›</span></button>
+              <button type="button" className="mobile-more-row" onClick={() => { onTabChange("monthly-report"); setMoreOpen(false); }}><span className="mobile-more-icon"><Calendar size={18} /></span><span>{copy.monthlyReport}</span><span className="mobile-more-chevron">›</span></button>
+              {!personal && <button type="button" className="mobile-more-row" onClick={() => { onTabChange("products"); setMoreOpen(false); }}><span className="mobile-more-icon"><Package size={18} /></span><span>{copy.products}</span><span className="mobile-more-chevron">›</span></button>}
+              {!personal && <button type="button" className="mobile-more-row" onClick={() => { onTabChange("invoices"); setMoreOpen(false); }}><span className="mobile-more-icon"><FileText size={18} /></span><span>{copy.invoices}</span><span className="mobile-more-chevron">›</span></button>}
+              <button type="button" className="mobile-more-row" onClick={() => { onTabChange("profile"); setMoreOpen(false); }}><span className="mobile-more-icon"><Settings size={18} /></span><span>{copy.profile}</span><span className="mobile-more-chevron">›</span></button>
+              <Link className="mobile-more-row" href="/admin" onClick={() => setMoreOpen(false)}><span className="mobile-more-icon"><Shield size={18} /></span><span>Admin Panel</span><span className="mobile-more-chevron">›</span></Link>
+            </div>
+            <div className="mobile-more-group">
+              <button type="button" className="mobile-more-row danger" onClick={() => { setMoreOpen(false); onSignOut(); }}><span className="mobile-more-icon"><LogOut size={18} /></span><span>{copy.signOut}</span></button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

@@ -81,6 +81,7 @@ export default function FinancialEntriesPanel({ appMode, businessId = null, dash
   const [amount, setAmount] = useState("");
   const [occurredOn, setOccurredOn] = useState(localDateValue);
   const [reloadKey, setReloadKey] = useState(0);
+  const [deleteTarget, setDeleteTarget] = useState<EntryView | null>(null);
   const entryTypeFilter = dashboardTab === "expenses" || dashboardTab === "bills" ? "expense"
     : dashboardTab === "sales" || dashboardTab === "invoices" ? "income"
       : null;
@@ -235,7 +236,6 @@ export default function FinancialEntriesPanel({ appMode, businessId = null, dash
   }
 
   async function deleteEntry(entry: EntryView) {
-    if (!window.confirm(copy.deleteConfirm)) return;
     setLoadError("");
     try {
       const { data, error } = await createClient()
@@ -250,6 +250,7 @@ export default function FinancialEntriesPanel({ appMode, businessId = null, dash
         return;
       }
       setEntries((current) => current.filter((item) => item.id !== entry.id));
+      setDeleteTarget(null);
       setReloadKey((value) => value + 1);
     } catch (deleteError) {
       logSupabaseError("financial_entries.delete", deleteError);
@@ -318,26 +319,29 @@ export default function FinancialEntriesPanel({ appMode, businessId = null, dash
           </div>
         </div>
 
-        {isFormOpen && !editingId && (
-          <form className="financial-entry-form" onSubmit={saveEntry}>
-            <div className="financial-entry-form-heading">
-              <strong>{entryType === "income" ? copy.addIncome : copy.addExpense}</strong>
-              <button type="button" className="icon-button" aria-label={copy.cancel} onClick={closeForm}><X size={18} /></button>
-            </div>
-            <div className="financial-entry-form-grid">
-              <label>{copy.description}<input required maxLength={160} value={description} onChange={(event) => setDescription(event.target.value)} /></label>
-              <label>{copy.amount}<input required type="number" min="0.01" max="9999999999.99" step="0.01" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} /></label>
-              <label>{copy.date}<input required type="date" value={occurredOn} onChange={(event) => setOccurredOn(event.target.value)} /></label>
-              <label>{copy.type}<select value={entryType} onChange={(event) => setEntryType(event.target.value as FinancialEntryType)}><option value="expense">{copy.expense}</option><option value="income">{copy.income}</option></select></label>
-              {appMode === "both" && <label>{copy.mode}<select value={entryMode} onChange={(event) => setEntryMode(event.target.value as FinancialEntryMode)}><option value="personal">{copy.personal}</option><option value="business">{copy.business}</option></select></label>}
-            </div>
-            {formError && <p className="error-message" role="alert">{formError}</p>}
-            <div className="financial-entry-form-footer">
-              <button type="button" className="text-button" onClick={closeForm}>{copy.cancel}</button>
-              <button type="submit" className="primary-button" disabled={isSaving}>{isSaving ? copy.loading : copy.save}</button>
-            </div>
-          </form>
-        )}
+          <div className={`sheet-backdrop${isFormOpen ? " open" : ""}`} onClick={(event) => event.target === event.currentTarget && closeForm()}>
+            <form className="financial-entry-form ios-sheet" onSubmit={saveEntry}>
+              <div className="sheet-grip sheet-grip-mobile" />
+              <div className="financial-entry-form-heading ios-sheet-header">
+                <button type="button" className="text-button ios-sheet-cancel" onClick={closeForm}>{copy.cancel}</button>
+                <strong>{editingId ? copy.edit : (entryType === "income" ? copy.addIncome : copy.addExpense)}</strong>
+                <button type="submit" className="text-button ios-sheet-save" disabled={isSaving} aria-label="Save">{isSaving ? copy.loading : copy.save}</button>
+                <button type="button" className="icon-button ios-sheet-close-desktop" aria-label={copy.cancel} onClick={closeForm}><X size={18} /></button>
+              </div>
+              <div className="financial-entry-form-grid">
+                <label>{copy.description}<input required maxLength={160} value={description} onChange={(event) => setDescription(event.target.value)} /></label>
+                <label>{copy.amount}<input required type="number" min="0.01" max="9999999999.99" step="0.01" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} /></label>
+                <label>{copy.date}<input required type="date" value={occurredOn} onChange={(event) => setOccurredOn(event.target.value)} /></label>
+                <label>{copy.type}<select value={entryType} onChange={(event) => setEntryType(event.target.value as FinancialEntryType)}><option value="expense">{copy.expense}</option><option value="income">{copy.income}</option></select></label>
+                {appMode === "both" && <label>{copy.mode}<select value={entryMode} onChange={(event) => setEntryMode(event.target.value as FinancialEntryMode)}><option value="personal">{copy.personal}</option><option value="business">{copy.business}</option></select></label>}
+              </div>
+              {formError && <p className="error-message" role="alert">{formError}</p>}
+              <div className="financial-entry-form-footer ios-sheet-footer">
+                <button type="button" className="text-button" onClick={closeForm}>{copy.cancel}</button>
+                <button type="submit" className="primary-button" disabled={isSaving}>{isSaving ? copy.loading : copy.save}</button>
+              </div>
+            </form>
+          </div>
 
         {loadError && <p className="error-message" role="alert">{loadError}{entries.length === 0 && <button type="button" className="text-button" onClick={() => setReloadKey((value) => value + 1)}>{copy.retry}</button>}</p>}
         {isLoading ? <p className="muted financial-entry-status">{copy.loading}</p> : loadError && entries.length === 0 ? null : visibleEntries.length === 0 ? (
@@ -345,39 +349,33 @@ export default function FinancialEntriesPanel({ appMode, businessId = null, dash
         ) : (
           <div className="entry-list">
             {visibleEntries.map((entry) => (
-              entry.id === editingId ? (
-                <form className="entry financial-entry financial-entry-edit-row" key={entry.id} onSubmit={saveEntry}>
-                  <span className="entry-icon">{entryType === "income" ? "+" : "-"}</span>
-                  <div className="financial-entry-inline-fields">
-                    <input required maxLength={160} className="financial-inline-input" value={description} onChange={(event) => setDescription(event.target.value)} placeholder={copy.description} aria-label={copy.description} />
-                    <input required type="number" min="0.01" max="9999999999.99" step="0.01" inputMode="decimal" className="financial-inline-input" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder={copy.amount} aria-label={copy.amount} />
-                    <input required type="date" className="financial-inline-input" value={occurredOn} onChange={(event) => setOccurredOn(event.target.value)} aria-label={copy.date} />
-                    <select className="financial-inline-input" value={entryType} onChange={(event) => setEntryType(event.target.value as FinancialEntryType)} aria-label={copy.type}><option value="expense">{copy.expense}</option><option value="income">{copy.income}</option></select>
-                    {appMode === "both" && <select className="financial-inline-input" value={entryMode} onChange={(event) => setEntryMode(event.target.value as FinancialEntryMode)} aria-label={copy.mode}><option value="personal">{copy.personal}</option><option value="business">{copy.business}</option></select>}
-                    {formError && <p className="error-message financial-inline-error" role="alert">{formError}</p>}
-                  </div>
-                  <span className="financial-entry-row-actions">
-                    <button type="submit" className="entry-add-button" disabled={isSaving}>{isSaving ? copy.loading : copy.save}</button>
-                    <button type="button" className="icon-button" aria-label={copy.cancel} title={copy.cancel} onClick={closeForm}><X size={16} /></button>
-                  </span>
-                </form>
-              ) : (
-                <article className="entry financial-entry" key={entry.id}>
-                  <span className="entry-icon">{entry.entry_type === "income" ? "+" : "-"}</span>
-                  <span className="entry-copy"><strong>{entry.description}</strong><small>{entry.entry_mode === "personal" ? copy.personal : copy.business} · {new Date(`${entry.occurred_on}T00:00:00`).toLocaleDateString()}</small></span>
-                  <strong className={entry.entry_type === "income" ? "positive" : "negative"}>{entry.entry_type === "income" ? "+" : "-"}{formatAmount(Number(entry.amount))}</strong>
-                  <span className="financial-entry-row-actions">
-                    <button type="button" aria-label={`${copy.edit}: ${entry.description}`} title={copy.edit} onClick={() => openEditForm(entry)}><Pencil size={16} /></button>
-                    <button type="button" aria-label={`${copy.delete}: ${entry.description}`} title={copy.delete} onClick={() => void deleteEntry(entry)}><Trash2 size={16} /></button>
-                  </span>
-                </article>
-              )
+              <article className="entry financial-entry" key={entry.id}>
+                <span className="entry-icon">{entry.entry_type === "income" ? "+" : "-"}</span>
+                <span className="entry-copy"><strong>{entry.description}</strong><small>{entry.entry_mode === "personal" ? copy.personal : copy.business} · {new Date(`${entry.occurred_on}T00:00:00`).toLocaleDateString()}</small></span>
+                <strong className={entry.entry_type === "income" ? "positive" : "negative"}>{entry.entry_type === "income" ? "+" : "-"}{formatAmount(Number(entry.amount))}</strong>
+                <span className="financial-entry-row-actions">
+                  <button type="button" aria-label={`${copy.edit}: ${entry.description}`} title={copy.edit} onClick={() => openEditForm(entry)}><Pencil size={16} /></button>
+                  <button type="button" aria-label={`${copy.delete}: ${entry.description}`} title={copy.delete} onClick={() => setDeleteTarget(entry)}><Trash2 size={16} /></button>
+                </span>
+              </article>
             ))}
           </div>
         )}
         {loadMoreError && <p className="error-message" role="alert">{loadMoreError}<button type="button" className="text-button" disabled={isLoadingMore} onClick={() => void loadMore()}>{copy.retry}</button></p>}
         {hasMore && !isLoading && <button type="button" className="text-button financial-load-more" disabled={isLoadingMore} onClick={() => void loadMore()}>{isLoadingMore ? copy.loading : copy.loadMore}</button>}
       </section>
+
+      {deleteTarget && (
+        <div className="ios-action-sheet-backdrop" role="dialog" aria-modal="true" aria-label={copy.delete} onClick={(event) => event.target === event.currentTarget && setDeleteTarget(null)}>
+          <div className="ios-action-sheet">
+            <div className="ios-action-sheet-group">
+              <p className="ios-action-sheet-message">{copy.deleteConfirm}</p>
+              <button type="button" className="ios-action-sheet-button destructive" onClick={() => void deleteEntry(deleteTarget)}>{copy.delete}</button>
+            </div>
+            <button type="button" className="ios-action-sheet-button cancel" onClick={() => setDeleteTarget(null)}>{copy.cancel}</button>
+          </div>
+        </div>
+      )}
     </>
   );
 }
