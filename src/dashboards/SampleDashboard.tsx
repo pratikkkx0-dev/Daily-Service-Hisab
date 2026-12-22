@@ -3,14 +3,12 @@
 import { useEffect, useState } from "react";
 import {
   Bell,
-  Building2,
   Calendar,
   CircleUserRound,
   Ellipsis,
   FileText,
   LayoutDashboard,
   LogOut,
-  Menu,
   Package,
   ReceiptText,
   Settings,
@@ -71,14 +69,11 @@ interface SampleDashboardProps {
   greeting: string;
   userLabel: string;
   dashboardTab: string;
-  menuOpen: boolean;
   notificationsOpen: boolean;
   error: string;
   language: Language;
   onTabChange: (tab: string) => void;
-  onMenuToggle: () => void;
   onNotificationsToggle: () => void;
-  onClosePopovers: () => void;
   onSignOut: () => void;
   onModeChange: (mode: DashboardMode) => void;
   onLanguageChange: (language: Language) => void;
@@ -93,14 +88,11 @@ export default function SampleDashboard({
   greeting,
   userLabel,
   dashboardTab,
-  menuOpen,
   notificationsOpen,
   error,
   language,
   onTabChange,
-  onMenuToggle,
   onNotificationsToggle,
-  onClosePopovers,
   onSignOut,
   onModeChange,
   onLanguageChange,
@@ -114,8 +106,8 @@ export default function SampleDashboard({
   useEffect(() => {
     const open = moreOpen || addChooserOpen;
     if (open) document.body.classList.add("sheet-open");
-    else window.setTimeout(() => { if (!document.querySelector('.sheet-backdrop.open, .ios-action-sheet-backdrop')) document.body.classList.remove('sheet-open'); }, 0);
-    return () => { window.setTimeout(() => { if (!document.querySelector('.sheet-backdrop.open, .ios-action-sheet-backdrop')) document.body.classList.remove('sheet-open'); }, 0); };
+    else document.body.classList.remove("sheet-open");
+    return () => { document.body.classList.remove("sheet-open"); };
   }, [moreOpen, addChooserOpen]);
   const initials = userLabel
     .split(/\s+/)
@@ -193,9 +185,6 @@ export default function SampleDashboard({
 
       <section className="dashboard-content">
         <header className="dashboard-header">
-          <button type="button" className="icon-button mobile-menu" aria-label={copy.openMenu} aria-expanded={menuOpen} onClick={onMenuToggle}>
-            <Menu />
-          </button>
           <div className="dashboard-header-copy">
             {dashboardTab === "home" && <p className="greeting">{greeting}</p>}
             <h1 className="dashboard-screen-title">{
@@ -212,30 +201,11 @@ export default function SampleDashboard({
               : (personal ? copy.personalTitle : copy.workspaceTitle)
             }</h1>
           </div>
-          <button type="button" className="icon-button" aria-label={copy.notifications} aria-expanded={notificationsOpen} onClick={onNotificationsToggle}>
+          <button type="button" className="icon-button notification-button" aria-label={copy.notifications} aria-expanded={notificationsOpen} aria-haspopup="dialog" onClick={onNotificationsToggle}>
             <Bell size={20} />
           </button>
         </header>
 
-        {menuOpen && (
-          <div className="dashboard-popover menu-popover">
-            <button type="button" onClick={() => { onTabChange("home"); onClosePopovers(); }}><LayoutDashboard size={18} />{copy.dashboard}</button>
-            {personal ? (
-              <>
-                <button type="button" onClick={() => { onTabChange("expenses"); onClosePopovers(); }}><WalletCards size={18} />{copy.expenses}</button>
-                <button type="button" onClick={() => { onTabChange("records"); onClosePopovers(); }}><ReceiptText size={18} />{copy.records}</button>
-                <button type="button" onClick={() => { onTabChange("reports"); onClosePopovers(); }}><TrendingUp size={18} />{copy.reports}</button>
-                <button type="button" onClick={() => { onTabChange("monthly-report"); onClosePopovers(); }}><Calendar size={18} />{copy.monthlyReport}</button>
-              </>
-            ) : (
-              <>
-                <button type="button" onClick={() => { onTabChange("customers"); onClosePopovers(); }}><UserRound size={18} />{copy.customers}</button>
-                <button type="button" onClick={() => { onTabChange("invoices"); onClosePopovers(); }}><ReceiptText size={18} />{copy.invoices}</button>
-              </>
-            )}
-            <button type="button" onClick={() => { onTabChange("profile"); onClosePopovers(); }}><CircleUserRound size={18} />{copy.profile}</button>
-          </div>
-        )}
         {notificationsOpen && (
           <NotificationsPanel language={language} appMode={appMode} businessId={businessId} />
         )}

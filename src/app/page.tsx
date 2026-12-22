@@ -96,6 +96,7 @@ const entryCopy: Record<Language, EntryCopy> = {
 
 export default function Page() {
   const [screen, setScreen] = useState<Screen>("welcome");
+  const [booting, setBooting] = useState(true);
   const [language, setLanguage] = useState<Language>("en");
   const [languageSheetOpen, setLanguageSheetOpen] = useState(false);
   const [authMode, setAuthMode] = useState<AuthMode>("login");
@@ -114,7 +115,6 @@ export default function Page() {
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [dashboardTab, setDashboardTab] = useState("home");
-  const [menuOpen, setMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [currentHour, setCurrentHour] = useState(12);
 
@@ -158,25 +158,79 @@ export default function Page() {
   }, [businessId]);
 
   useEffect(() => {
-    if (!isSupabaseConfigured()) return;
+    if (!isSupabaseConfigured()) {
+      const timer = window.setTimeout(() => setBooting(false), 0);
+      return () => window.clearTimeout(timer);
+    }
     const supabase = createClient();
     let active = true;
-    void supabase.auth.getUser().then(({ data, error: authError }) => {
+    const finishBoot = () => {
+      if (active) setBooting(false);
+    };
+    const maxBootTimer = window.setTimeout(finishBoot, 800);
+    const cachedMode = window.localStorage.getItem("dsh-mode") as AppMode | null;
+    const hasCachedSessionHint = Boolean(window.localStorage.getItem("dsh-has-session"));
+    const fastBootTimer = hasCachedSessionHint && cachedMode && ["personal", "business", "both"].includes(cachedMode)
+      ? window.setTimeout(() => {
+          setAppMode(cachedMode);
+          setScreen("dashboard");
+          window.clearTimeout(maxBootTimer);
+          finishBoot();
+        }, 0)
+      : null;
+
+    void supabase.auth.getUser().then(async ({ data, error: authError }) => {
       if (authError) logSupabaseError("auth.getUser", authError);
-      if (active && data.user) void routeAuthenticatedUser(data.user);
-    });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_OUT") {
+      if (!active) return;
+      if (data.user) {
+        window.localStorage.setItem("dsh-has-session", "1");
+        if (hasCachedSessionHint) {
+          void routeAuthenticatedUser(data.user);
+        } else {
+          void routeAuthenticatedUser(data.user).finally(() => {
+            window.clearTimeout(maxBootTimer);
+            finishBoot();
+          });
+        }
+        return;
+      }
+      window.localStorage.removeItem("dsh-has-session");
+      if (!hasCachedSessionHint) {
+        window.clearTimeout(maxBootTimer);
+        finishBoot();
+      } else {
         setUserLabel("");
         setScreen("welcome");
+        setBooting(false);
+      }
+    }).catch(() => {
+      window.clearTimeout(maxBootTimer);
+      if (hasCachedSessionHint) {
+        window.localStorage.removeItem("dsh-has-session");
+        setUserLabel("");
+        setScreen("welcome");
+      }
+      finishBoot();
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!active) return;
+      if (event === "SIGNED_OUT") {
+        window.localStorage.removeItem("dsh-has-session");
+        setUserLabel("");
+        setScreen("welcome");
+        setBooting(false);
       } else if (event === "SIGNED_IN" && session?.user) {
-        window.setTimeout(() => {
-          if (active) void routeAuthenticatedUser(session.user);
-        }, 0);
+        window.localStorage.setItem("dsh-has-session", "1");
+        void routeAuthenticatedUser(session.user).finally(() => {
+          if (active) setBooting(false);
+        });
       }
     });
     return () => {
       active = false;
+      if (fastBootTimer) window.clearTimeout(fastBootTimer);
+      window.clearTimeout(maxBootTimer);
       subscription.unsubscribe();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -270,36 +324,16 @@ export default function Page() {
         return false;
       }
 
-      const { data: existingProfile, error: profileReadError } = await supabase
-        .from("profiles")
-        .select("user_id")
-        .eq("user_id", user.id)
-        .maybeSingle();
-      if (profileReadError) {
-        logSupabaseError("profiles.readBeforeWorkspaceSave", profileReadError);
-        setError("Could not save workspace settings. Please try again.");
-        return false;
-      }
+      const profilePayload = {
+        user_id: user.id,
+        workspace_mode: mode,
+        language,
+        updated_at: new Date().toISOString(),
+      };
 
-      const saveError = existingProfile
-        ? (
-            await supabase
-              .from("profiles")
-              .update({
-                workspace_mode: mode,
-                updated_at: new Date().toISOString(),
-              })
-              .eq("user_id", user.id)
-          ).error
-        : (
-            await supabase
-              .from("profiles")
-              .insert({
-                user_id: user.id,
-                workspace_mode: mode,
-                updated_at: new Date().toISOString(),
-              })
-          ).error;
+      const { error: saveError } = await supabase
+        .from("profiles")
+        .upsert(profilePayload, { onConflict: "user_id" });
       if (saveError) {
         logSupabaseError("profiles.saveWorkspaceMode", saveError);
         setError("Could not save workspace settings. Please try again.");
@@ -454,6 +488,18 @@ export default function Page() {
     setOtp((current) => current.map((_, index) => digits[index] ?? ""));
   }
 
+  if (booting) {
+    return (
+      <main className="boot-shell" aria-busy="true" aria-label="Loading">
+        <div className="boot-card">
+          <span className="brand-mark boot-mark"><Image src="/hisab-mark.svg" alt="Daily Service Hisab" width={44} height={44} priority /></span>
+          <strong className="boot-wordmark">Daily Service Hisab</strong>
+          <span className="boot-spinner" aria-hidden="true" />
+        </div>
+      </main>
+    );
+  }
+
   if (screen === "dashboard") {
     return (
       <SampleDashboard
@@ -464,27 +510,17 @@ export default function Page() {
         greeting={getTimeGreeting(currentHour, language)}
         userLabel={userLabel}
         dashboardTab={dashboardTab}
-        menuOpen={menuOpen}
         notificationsOpen={notificationsOpen}
         error={error}
         language={language}
         onTabChange={(tab) => {
           setDashboardTab(tab);
-          setMenuOpen(false);
-          setNotificationsOpen(false);
-        }}
-        onMenuToggle={() => {
-          setMenuOpen((value) => !value);
           setNotificationsOpen(false);
         }}
         onNotificationsToggle={() => {
           setNotificationsOpen((value) => !value);
-          setMenuOpen(false);
         }}
-        onClosePopovers={() => {
-          setMenuOpen(false);
-          setNotificationsOpen(false);
-        }}
+        
         onSignOut={() => {
           void (async () => {
             const supabase = getSupabaseClient();

@@ -97,12 +97,6 @@ async function fetchAll<T>(fetchPage: (offset: number, pageSize: number) => Prom
   }
 }
 
-function localDate(): string {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${now.getFullYear()}-${month}-${day}`;
-}
 
 function formatAmount(amount: number): string {
   return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(amount || 0);
@@ -174,7 +168,6 @@ export default function AdminPanel({ adminUserId, adminEmail }: AdminPanelProps)
   const [invoiceSearch, setInvoiceSearch] = useState("");
   const [customerSearch, setCustomerSearch] = useState("");
   const [entrySearch, setEntrySearch] = useState("");
-  const [entryFilter, setEntryFilter] = useState<"all" | "income" | "expense" | "today" | "month">("all");
 
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
   const [userDraft, setUserDraft] = useState<UserDraft>({ fullName: "", role: "user", workspaceMode: "", language: "en" });
@@ -321,20 +314,6 @@ export default function AdminPanel({ adminUserId, adminEmail }: AdminPanelProps)
     if (!q) return customers;
     return customers.filter((row) => [row.name, row.phone, row.business_name, row.owner_email, row.email].some((value) => (value ?? "").toLowerCase().includes(q)));
   }, [customers, customerSearch]);
-
-  const visibleEntries = useMemo(() => {
-    const today = localDate();
-    const monthStart = `${today.slice(0, 7)}-01`;
-    const q = entrySearch.trim().toLowerCase();
-    return entries.filter((entry) => {
-      if (entryFilter === "income" && entry.entry_type !== "income") return false;
-      if (entryFilter === "expense" && entry.entry_type !== "expense") return false;
-      if (entryFilter === "today" && entry.occurred_on !== today) return false;
-      if (entryFilter === "month" && entry.occurred_on < monthStart) return false;
-      if (!q) return true;
-      return [entry.owner_name, entry.owner_email, entry.description, entry.category, entry.note, entry.entry_type].some((value) => (value ?? "").toLowerCase().includes(q));
-    });
-  }, [entries, entryFilter, entrySearch]);
 
   const selectedUser = useMemo(() => users.find((user) => user.user_id === selectedUserId) ?? null, [users, selectedUserId]);
 

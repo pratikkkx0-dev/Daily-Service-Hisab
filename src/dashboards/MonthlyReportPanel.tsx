@@ -208,66 +208,61 @@ export default function MonthlyReportPanel({ appMode, language, businessId = nul
 
   return (
     <section className="module-panel reports-panel monthly-report-panel">
-      <div className="section-heading">
+      <div className="section-heading monthly-report-heading">
         <div>
-          <p className="eyebrow">{text.title}</p>
-          <h2>{text.month} {selectedMonth} • {selectedYear}</h2>
+          <h2 className="monthly-report-period">{monthOptions.find((m) => m.value === selectedMonth)?.label} {selectedYear}</h2>
         </div>
-        <button type="button" className="entry-add-button" onClick={exportCsv} disabled={entries.length === 0}>
+        <button type="button" className="entry-add-button monthly-export-button" onClick={exportCsv} disabled={entries.length === 0}>
           <FileDown size={16} /> {text.export}
         </button>
       </div>
 
       <div className="report-filters monthly-filters">
-        <div>
-          <label>{text.month}
-            <select value={selectedMonth} onChange={(event) => setSelectedMonth(Number(event.target.value))}>
-              {monthOptions.map((opt) => (
-                <option key={opt.value} value={opt.value}>{opt.label}</option>
-              ))}
-            </select>
-          </label>
-          <label>{text.year}
-            <select value={selectedYear} onChange={(event) => setSelectedYear(Number(event.target.value))}>
-              {yearOptions.map((opt) => (
-                <option key={opt.value} value={opt.value}>{opt.label}</option>
-              ))}
-            </select>
-          </label>
-        </div>
-        <div>
-          <button type="button" className="primary-button" onClick={() => setReloadKey((value) => value + 1)}>
-            <RefreshCw size={16} /> {text.refresh}
-          </button>
-        </div>
+        <label>{text.month}
+          <select value={selectedMonth} onChange={(event) => setSelectedMonth(Number(event.target.value))}>
+            {monthOptions.map((opt) => (
+              <option key={opt.value} value={opt.value}>{opt.label}</option>
+            ))}
+          </select>
+        </label>
+        <label>{text.year}
+          <select value={selectedYear} onChange={(event) => setSelectedYear(Number(event.target.value))}>
+            {yearOptions.map((opt) => (
+              <option key={opt.value} value={opt.value}>{opt.label}</option>
+            ))}
+          </select>
+        </label>
+        <button type="button" className="primary-button monthly-refresh-button" onClick={() => setReloadKey((value) => value + 1)}>
+          <RefreshCw size={16} /> {text.refresh}
+        </button>
       </div>
 
       {error && <p className="error-message" role="alert">{error}</p>}
 
-      <div className="monthly-summary">
-        <h3 className="eyebrow">{text.totalIncome}</h3>
-        <div><strong className="positive">{currency(totals.income)}</strong></div>
-      </div>
-
-      <div className="monthly-summary">
-        <h3 className="eyebrow">{text.totalExpense}</h3>
-        <div><strong className="negative">-{currency(totals.expense)}</strong></div>
-      </div>
-
-      <div className="monthly-summary">
-        <h3 className="eyebrow">{text.balance}</h3>
-        <div><strong className={balance >= 0 ? "positive" : "negative"}>{balance >= 0 ? "+" : ""}{currency(Math.abs(balance))}</strong></div>
+      <div className="monthly-cards" aria-label="Monthly totals">
+        <article className="monthly-card">
+          <span>{text.totalIncome}</span>
+          <strong className="positive">{currency(totals.income)}</strong>
+        </article>
+        <article className="monthly-card">
+          <span>{text.totalExpense}</span>
+          <strong className="negative">{currency(totals.expense)}</strong>
+        </article>
+        <article className="monthly-card">
+          <span>{text.balance}</span>
+          <strong className={balance >= 0 ? "positive" : "negative"}>{balance >= 0 ? "+" : "-"}{currency(Math.abs(balance))}</strong>
+        </article>
       </div>
 
       {loading ? (
         <p className="muted financial-entry-status">{text.loading}</p>
       ) : entries.length === 0 ? (
-        <p className="muted financial-entry-status">{text.empty}</p>
+        <div className="module-empty-state monthly-empty-state">
+          <div className="module-empty-icon" aria-hidden="true">📊</div>
+          <p className="module-empty-title">{text.empty}</p>
+          <p className="muted">Add income or expense entries to see this month’s report.</p>
+        </div>
       ) : (
-        <></>
-      )}
-
-      {entries.length > 0 && (
         <>
           <div className="monthly-breakdown">
             <h3 className="eyebrow">{text.business}</h3>
@@ -288,36 +283,26 @@ export default function MonthlyReportPanel({ appMode, language, businessId = nul
           <div className="category-list">
             <h3 className="eyebrow">{text.category}</h3>
             <div className="category-stats">
-              {sortedCategories.map(({ category, expense }) => (
-                <div key={category} className="category-row">
-                  <span className="category-name">{category}</span>
-                  <div className="category-bar-container">
-                    <div
-                      className="category-bar expense-bar"
-                      style={{ width: `${Math.min(100, (expense / totalExpenseAll) * 100)}%` }}
-                    />
+              {sortedCategories.map(({ category, expense, income }) => {
+                const max = Math.max(totalExpenseAll, totals.income, 1);
+                const expensePct = Math.max(0, (expense / max) * 100);
+                const incomePct = Math.max(0, (income / max) * 100);
+                return (
+                  <div key={category} className="category-row">
+                    <div className="category-row-top">
+                      <span className="category-name">{category}</span>
+                      <span className="category-amounts">
+                        {income > 0 && <span className="positive">+{currency(income)}</span>}
+                        {expense > 0 && <span className="negative">-{currency(expense)}</span>}
+                      </span>
+                    </div>
+                    <div className="category-bars" aria-hidden="true">
+                      {income > 0 && <div className="category-bar-track"><div className="category-bar income-bar" style={{ width: `${incomePct}%` }} /></div>}
+                      {expense > 0 && <div className="category-bar-track"><div className="category-bar expense-bar" style={{ width: `${expensePct}%` }} /></div>}
+                    </div>
                   </div>
-                  <span className="category-amount negative">-{currency(expense)}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="chart-container">
-            <h3 className="eyebrow">Spending Overview</h3>
-            <div className="bar-chart">
-              {sortedCategories.map(({ category, expense }) => (
-                <div key={category} className="bar-item">
-                  <span className="bar-label">{category}</span>
-                  <div className="bar-container">
-                    <div
-                      className="bar-fill expense-bar"
-                      style={{ height: `${(expense / totalExpenseAll) * 100}%` }}
-                    />
-                  </div>
-                  <span className="bar-value negative">-{currency(expense)}</span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </>

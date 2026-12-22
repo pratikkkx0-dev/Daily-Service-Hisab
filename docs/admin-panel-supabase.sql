@@ -211,6 +211,7 @@ security definer
 set search_path = pg_catalog, public, auth
 as $$
 begin
+  #variable_conflict use_column
   if not public.is_admin() then raise exception 'Not allowed'; end if;
   return query
     select
@@ -264,6 +265,7 @@ declare
   v_expense numeric;
   v_recent jsonb;
 begin
+  #variable_conflict use_column
   if not public.is_admin() then raise exception 'Not allowed'; end if;
 
   select count(*) into v_users from auth.users;
@@ -312,6 +314,7 @@ security definer
 set search_path = pg_catalog, public, auth
 as $$
 begin
+  #variable_conflict use_column
   if not public.is_admin() then raise exception 'Not allowed'; end if;
   if p_full_name is null or char_length(btrim(p_full_name)) not between 1 and 120 then
     raise exception 'Name must be between 1 and 120 characters';
@@ -321,11 +324,11 @@ begin
   end if;
   if p_language is null or p_language not in ('en', 'hi', 'mr', 'hinglish') then raise exception 'Invalid language'; end if;
 
-  update auth.users
+  update auth.users u
   set raw_user_meta_data = jsonb_set(
-    coalesce(raw_user_meta_data, '{}'::jsonb), '{full_name}', to_jsonb(btrim(p_full_name)), true
+    coalesce(u.raw_user_meta_data, '{}'::jsonb), '{full_name}', to_jsonb(btrim(p_full_name)), true
   )
-  where id = p_user_id;
+  where u.id = p_user_id;
   if not found then raise exception 'User not found'; end if;
 
   update public.profiles p
@@ -347,6 +350,7 @@ security definer
 set search_path = pg_catalog, public, auth
 as $$
 begin
+  #variable_conflict use_column
   if not public.is_admin() then raise exception 'Not allowed'; end if;
   if p_role is null or p_role not in ('user', 'admin') then raise exception 'Invalid role'; end if;
   if p_user_id = (select auth.uid()) and p_role <> 'admin' then
@@ -360,11 +364,11 @@ begin
   end if;
   if p_language is null or p_language not in ('en', 'hi', 'mr', 'hinglish') then raise exception 'Invalid language'; end if;
 
-  update auth.users
+  update auth.users u
   set raw_user_meta_data = jsonb_set(
-    coalesce(raw_user_meta_data, '{}'::jsonb), '{full_name}', to_jsonb(btrim(p_full_name)), true
+    coalesce(u.raw_user_meta_data, '{}'::jsonb), '{full_name}', to_jsonb(btrim(p_full_name)), true
   )
-  where id = p_user_id;
+  where u.id = p_user_id;
   if not found then raise exception 'User not found'; end if;
 
   update public.profiles p
@@ -386,11 +390,12 @@ as $$
 declare
   v_email text;
 begin
+  #variable_conflict use_column
   if not public.is_admin() then raise exception 'Not allowed'; end if;
   if p_user_id = (select auth.uid()) then raise exception 'You cannot delete the active admin account'; end if;
-  select email into v_email from auth.users where id = p_user_id;
+  select u.email::text into v_email from auth.users u where u.id = p_user_id;
   if v_email is null then raise exception 'User not found'; end if;
-  delete from auth.users where id = p_user_id;
+  delete from auth.users u where u.id = p_user_id;
 end;
 $$;
 
@@ -403,14 +408,15 @@ as $$
 declare
   v_email text;
 begin
+  #variable_conflict use_column
   if not public.is_admin() then raise exception 'Not allowed'; end if;
   if p_user_id = (select auth.uid()) then raise exception 'You cannot delete the active admin account'; end if;
-  select email::text into v_email from auth.users where id = p_user_id;
+  select u.email::text into v_email from auth.users u where u.id = p_user_id;
   if v_email is null then raise exception 'User not found'; end if;
   if lower(btrim(coalesce(p_confirm_email, ''))) <> lower(btrim(v_email)) then
     raise exception 'Confirmation email does not match';
   end if;
-  delete from auth.users where id = p_user_id;
+  delete from auth.users u where u.id = p_user_id;
 end;
 $$;
 
@@ -426,6 +432,7 @@ declare
   v_businesses bigint;
   v_customers bigint;
 begin
+  #variable_conflict use_column
   if not public.is_admin() then raise exception 'Not allowed'; end if;
   select count(*) into v_entries from public.financial_entries fe where fe.user_id = p_user_id;
   select count(*) into v_businesses from public.businesses b where b.owner_id = p_user_id;
@@ -445,11 +452,14 @@ security definer
 set search_path = pg_catalog, public
 as $$
 begin
+  #variable_conflict use_column
   if not public.is_admin() then raise exception 'Not allowed'; end if;
   if p_name is null or char_length(btrim(p_name)) not between 1 and 120 then
     raise exception 'Business name must be between 1 and 120 characters';
   end if;
-  update public.businesses set name = btrim(p_name) where id = p_business_id;
+  update public.businesses b
+  set name = btrim(p_name)
+  where b.id = p_business_id;
   if not found then raise exception 'Business not found'; end if;
 end;
 $$;
@@ -463,13 +473,14 @@ as $$
 declare
   v_name text;
 begin
+  #variable_conflict use_column
   if not public.is_admin() then raise exception 'Not allowed'; end if;
-  select name into v_name from public.businesses where id = p_business_id;
+  select b.name into v_name from public.businesses b where b.id = p_business_id;
   if v_name is null then raise exception 'Business not found'; end if;
   if btrim(coalesce(p_confirm_name, '')) <> btrim(v_name) then
     raise exception 'Confirmation name does not match';
   end if;
-  delete from public.businesses where id = p_business_id;
+  delete from public.businesses b where b.id = p_business_id;
 end;
 $$;
 
@@ -484,6 +495,7 @@ declare
   v_customers bigint;
   v_invoices bigint;
 begin
+  #variable_conflict use_column
   if not public.is_admin() then raise exception 'Not allowed'; end if;
   select count(*) into v_customers from public.customers c where c.business_id = p_business_id;
   select count(*) into v_invoices from public.invoices i where i.business_id = p_business_id;
@@ -504,17 +516,18 @@ security definer
 set search_path = pg_catalog, public
 as $$
 begin
+  #variable_conflict use_column
   if not public.is_admin() then raise exception 'Not allowed'; end if;
   if p_name is null or char_length(btrim(p_name)) not between 1 and 120 then
     raise exception 'Customer name must be between 1 and 120 characters';
   end if;
-  update public.customers
+  update public.customers c
   set name = btrim(p_name),
       phone = nullif(btrim(coalesce(p_phone, '')), ''),
       email = nullif(btrim(coalesce(p_email, '')), ''),
       notes = nullif(btrim(coalesce(p_notes, '')), ''),
       updated_at = now()
-  where id = p_customer_id;
+  where c.id = p_customer_id;
   if not found then raise exception 'Customer not found'; end if;
 end;
 $$;
@@ -526,8 +539,9 @@ security definer
 set search_path = pg_catalog, public
 as $$
 begin
+  #variable_conflict use_column
   if not public.is_admin() then raise exception 'Not allowed'; end if;
-  delete from public.customers where id = p_customer_id;
+  delete from public.customers c where c.id = p_customer_id;
   if not found then raise exception 'Customer not found'; end if;
 end;
 $$;
@@ -547,20 +561,21 @@ security definer
 set search_path = pg_catalog, public
 as $$
 begin
+  #variable_conflict use_column
   if not public.is_admin() then raise exception 'Not allowed'; end if;
   if p_description is null or char_length(btrim(p_description)) < 1 then raise exception 'Description is required'; end if;
   if p_amount is null or p_amount <= 0 then raise exception 'Amount must be greater than zero'; end if;
   if p_entry_type not in ('income', 'expense') then raise exception 'Invalid entry type'; end if;
   if p_occurred_on is null then raise exception 'Date is required'; end if;
 
-  update public.financial_entries
+  update public.financial_entries fe
   set description = btrim(p_description),
       amount = p_amount,
       entry_type = p_entry_type,
       occurred_on = p_occurred_on,
       category = nullif(btrim(coalesce(p_category, '')), ''),
       note = nullif(btrim(coalesce(p_note, '')), '')
-  where id = p_entry_id;
+  where fe.id = p_entry_id;
   if not found then raise exception 'Entry not found'; end if;
 end;
 $$;
@@ -572,8 +587,9 @@ security definer
 set search_path = pg_catalog, public
 as $$
 begin
+  #variable_conflict use_column
   if not public.is_admin() then raise exception 'Not allowed'; end if;
-  delete from public.financial_entries where id = p_entry_id;
+  delete from public.financial_entries fe where fe.id = p_entry_id;
   if not found then raise exception 'Entry not found'; end if;
 end;
 $$;
@@ -595,6 +611,7 @@ security definer
 set search_path = pg_catalog, public, auth
 as $$
 begin
+  #variable_conflict use_column
   if not public.is_admin() then raise exception 'Not allowed'; end if;
   return query
   select
@@ -635,6 +652,7 @@ security definer
 set search_path = pg_catalog, public, auth
 as $$
 begin
+  #variable_conflict use_column
   if not public.is_admin() then raise exception 'Not allowed'; end if;
   return query
   select
@@ -687,6 +705,7 @@ security definer
 set search_path = pg_catalog, public, auth
 as $$
 begin
+  #variable_conflict use_column
   if not public.is_admin() then raise exception 'Not allowed'; end if;
   return query
   select
@@ -737,6 +756,7 @@ security definer
 set search_path = pg_catalog, public, auth
 as $$
 begin
+  #variable_conflict use_column
   if not public.is_admin() then raise exception 'Not allowed'; end if;
   return query
   select
@@ -780,13 +800,14 @@ security definer
 set search_path = pg_catalog, public
 as $$
 begin
+  #variable_conflict use_column
   if not public.is_admin() then raise exception 'Not allowed'; end if;
   if p_invoice_number is null or char_length(btrim(p_invoice_number)) < 1 then raise exception 'Invoice number is required'; end if;
   if p_title is null or char_length(btrim(p_title)) < 1 then raise exception 'Title is required'; end if;
   if p_status is null or p_status not in ('draft', 'sent', 'paid', 'overdue', 'cancelled') then raise exception 'Invalid status'; end if;
   if p_issue_date is null then raise exception 'Issue date is required'; end if;
 
-  update public.invoices
+  update public.invoices inv
   set invoice_number = btrim(p_invoice_number),
       title = btrim(p_title),
       status = p_status,
@@ -794,7 +815,7 @@ begin
       due_date = p_due_date,
       notes = nullif(btrim(coalesce(p_notes, '')), ''),
       updated_at = now()
-  where id = p_invoice_id;
+  where inv.id = p_invoice_id;
   if not found then raise exception 'Invoice not found'; end if;
 end;
 $$;
@@ -806,8 +827,9 @@ security definer
 set search_path = pg_catalog, public
 as $$
 begin
+  #variable_conflict use_column
   if not public.is_admin() then raise exception 'Not allowed'; end if;
-  delete from public.invoices where id = p_invoice_id;
+  delete from public.invoices inv where inv.id = p_invoice_id;
   if not found then raise exception 'Invoice not found'; end if;
 end;
 $$;

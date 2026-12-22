@@ -9,7 +9,7 @@ type Props = { userLabel: string; appMode: AppMode; language: Language; business
 const text = {
   en: { profile: "Profile & settings", account: "Signed in account", workspace: "Workspace mode", language: "Language", personal: "Personal", business: "Business", both: "Both", signOut: "Sign out" },
   hi: { profile: "प्रोफ़ाइल और सेटिंग्स", account: "लॉगिन अकाउंट", workspace: "वर्कस्पेस मोड", language: "भाषा", personal: "व्यक्तिगत", business: "व्यवसाय", both: "दोनों", signOut: "लॉग आउट" },
-  mr: { profile: "प्रोफाइल आणि सेटिंग्ज", account: "लॉगिन अकाउंट", workspace: "वर्कस्पेस मोड", language: "भाषा", personal: "वैयक्तिक", business: "व्यवसाय", both: "दोन्ही", signOut: "लॉग आउट" },
+  mr: { profile: "प्रोफाइल आणि सेटिंग्ज", account: "लॉगिन खाते", workspace: "वर्कस्पेस मोड", language: "भाषा", personal: "वैयक्तिक", business: "व्यवसाय", both: "दोन्ही", signOut: "लॉग आउट" },
   hinglish: { profile: "Profile & settings", account: "Logged-in account", workspace: "Workspace mode", language: "Language", personal: "Personal", business: "Business", both: "Dono", signOut: "Sign out" },
 } as const;
 
@@ -20,7 +20,6 @@ export default function ProfilePanel({ userLabel, appMode, language, businessId,
     <section className="module-panel profile-panel ios-profile">
       <div className="profile-page-head">
         <p className="eyebrow">Account</p>
-        <h2>{copy.profile}</h2>
       </div>
 
       <div className="profile-group">
