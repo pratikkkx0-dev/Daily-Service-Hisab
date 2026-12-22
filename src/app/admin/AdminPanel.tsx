@@ -706,11 +706,9 @@ export default function AdminPanel({ adminUserId, adminEmail }: AdminPanelProps)
         {loadErrors.length > 0 && (
           <div className="admin-banner admin-banner-error" role="alert">
             <ShieldAlert size={18} />
-            <div>
-              <strong>Some admin data could not load.</strong>
-              <ul className="admin-error-list">
-                {loadErrors.map((msg, i) => <li key={`${i}-${msg}`}>{msg}</li>)}
-              </ul>
+            <div className="admin-banner-copy">
+              <strong>Something went wrong. Please try again.</strong>
+              <button type="button" className="admin-link-muted" onClick={refresh}>Retry</button>
             </div>
           </div>
         )}
@@ -987,54 +985,42 @@ export default function AdminPanel({ adminUserId, adminEmail }: AdminPanelProps)
               <section className="admin-panel-card">
                 <div className="admin-panel-card-head admin-panel-card-head-row">
                   <div>
-                    <h2>Entries</h2>
-                    <p>Review and correct financial entries. Deletions show full details before confirmation.</p>
+                    <h2>Entries by user</h2>
+                    <p>Select a user to view and manage only that user&apos;s entries.</p>
                   </div>
                   <div className="admin-toolbar-actions">
                     <label className="admin-search">
                       <Search size={16} />
-                      <input type="search" placeholder="Search user, note, category" value={entrySearch} onChange={(e) => setEntrySearch(e.target.value)} />
+                      <input type="search" placeholder="Search name or email" value={entrySearch} onChange={(e) => setEntrySearch(e.target.value)} />
                     </label>
-                    <select className="admin-select" value={entryFilter} onChange={(e) => setEntryFilter(e.target.value as typeof entryFilter)} aria-label="Filter entries">
-                      <option value="all">All</option>
-                      <option value="income">Income Only</option>
-                      <option value="expense">Expense Only</option>
-                      <option value="today">Today</option>
-                      <option value="month">This Month</option>
-                    </select>
                   </div>
                 </div>
                 <div className="admin-table-wrap">
-                  <table className="admin-table">
+                  <table className="admin-table admin-entries-users-table">
                     <thead>
                       <tr>
-                        <th>Date</th>
                         <th>User</th>
-                        <th>Type</th>
-                        <th>Amount</th>
-                        <th>Category</th>
-                        <th>Note</th>
-                        <th>Actions</th>
+                        <th>Email</th>
+                        <th>Total entries</th>
+                        <th>Action</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {visibleEntries.map((entry) => (
-                        <tr key={entry.id}>
-                          <td data-label="Date">{formatDate(entry.occurred_on)}</td>
-                          <td data-label="User"><div className="admin-cell-primary">{entry.owner_name || entry.owner_email || "—"}</div><div className="admin-cell-sub">{entry.owner_email || ""}</div></td>
-                          <td data-label="Type"><span className={entry.entry_type === "income" ? "admin-pill admin-pill-income" : "admin-pill admin-pill-expense"}>{entry.entry_type}</span></td>
-                          <td data-label="Amount" className={entry.entry_type === "income" ? "admin-positive" : "admin-negative"}>{entry.entry_type === "income" ? "+" : "-"}{formatAmount(Number(entry.amount))}</td>
-                          <td data-label="Category">{entry.category || "—"}</td>
-                          <td data-label="Note">{entry.note || entry.description || "—"}</td>
-                          <td data-label="Actions">
-                            <div className="admin-row-actions">
-                              <button type="button" className="admin-icon-button" aria-label={`Edit entry ${entry.description}`} onClick={() => { setEditingEntry(entry); setEntryDraft({ description: entry.description, amount: String(entry.amount), entryType: entry.entry_type, occurredOn: entry.occurred_on, category: entry.category ?? "", note: entry.note ?? "" }); }}><Pencil size={16} /></button>
-                              <button type="button" className="admin-icon-button danger" aria-label={`Delete entry ${entry.description}`} onClick={() => setConfirmState({ kind: "delete-entry", entry })}><Trash2 size={16} /></button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                      {visibleEntries.length === 0 && <tr><td colSpan={7} className="admin-empty">No entries found.</td></tr>}
+                      {users
+                        .filter((u) => {
+                          const q = entrySearch.trim().toLowerCase();
+                          if (!q) return true;
+                          return (u.full_name || "").toLowerCase().includes(q) || (u.email || "").toLowerCase().includes(q);
+                        })
+                        .map((user) => (
+                          <tr key={user.user_id} className="admin-user-row-clickable" onClick={() => void openUserDetail(user.user_id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); void openUserDetail(user.user_id); } }} tabIndex={0}>
+                            <td data-label="User"><button type="button" className="admin-link-button admin-user-link" onClick={(e) => { e.stopPropagation(); void openUserDetail(user.user_id); }}>{user.full_name || "Unnamed user"}</button></td>
+                            <td data-label="Email">{user.email || "—"}</td>
+                            <td data-label="Total entries"><button type="button" className="admin-link-button admin-count-link" onClick={(e) => { e.stopPropagation(); void openUserDetail(user.user_id); }}>{Number(user.entry_count)}</button></td>
+                            <td data-label="Action"><button type="button" className="admin-inline-open" onClick={(e) => { e.stopPropagation(); void openUserDetail(user.user_id); }}>View entries</button></td>
+                          </tr>
+                        ))}
+                      {users.filter((u) => { const q = entrySearch.trim().toLowerCase(); if (!q) return true; return (u.full_name || "").toLowerCase().includes(q) || (u.email || "").toLowerCase().includes(q); }).length === 0 && <tr><td colSpan={4} className="admin-empty">No users found.</td></tr>}
                     </tbody>
                   </table>
                 </div>
@@ -1081,7 +1067,7 @@ export default function AdminPanel({ adminUserId, adminEmail }: AdminPanelProps)
               <p className="admin-muted">Showing {visibleUserDetailEntries.length} of {filteredUserDetailEntries.length} entries</p>
             </div>
 
-            {userDetailError && <div className="admin-banner admin-banner-error" role="alert"><ShieldAlert size={18} /><span>{userDetailError}</span></div>}
+            {userDetailError && <div className="admin-banner admin-banner-error" role="alert"><ShieldAlert size={18} /><span>Something went wrong. Please try again.</span>{selectedUserId && <button type="button" className="admin-link-muted" onClick={() => void loadUserDetail(selectedUserId)}>Retry</button>}</div>}
 
             {userDetailLoading ? (
               <div className="admin-loading"><LoaderCircle size={22} className="admin-spin" /><span>Loading user entries...</span></div>

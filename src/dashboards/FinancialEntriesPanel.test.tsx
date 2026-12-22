@@ -80,15 +80,19 @@ describe("FinancialEntriesPanel", () => {
   beforeEach(() => vi.clearAllMocks());
   afterEach(() => cleanup());
 
-  it("applies account-mode and entry-type filters before rendering results", async () => {
-    const query = makeQuery({ data: [makeEntry()], error: null });
+  it("applies account-mode filter server-side and entry-type filter client-side", async () => {
+    const query = makeQuery({
+      data: [makeEntry(), makeEntry({ id: "entry-income", entry_type: "income", description: "Salary" })],
+      error: null,
+    });
     configureQueries(query);
 
     renderPanel("personal", "expenses");
 
     expect(await screen.findByText("Groceries")).toBeTruthy();
+    expect(screen.queryByText("Salary")).toBeNull();
     expect(query.eq).toHaveBeenCalledWith("entry_mode", "personal");
-    expect(query.eq).toHaveBeenCalledWith("entry_type", "expense");
+    expect(query.eq).not.toHaveBeenCalledWith("entry_type", "expense");
   });
 
   it("writes validated entry fields without a client-supplied owner ID", async () => {

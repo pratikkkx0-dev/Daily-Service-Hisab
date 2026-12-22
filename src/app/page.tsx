@@ -81,16 +81,16 @@ const copy = {
 
 const entryCopy: Record<Language, EntryCopy> = {
   en: {
-    addExpense: "Add expense", addIncome: "Add income", income: "Income", expense: "Expense", description: "Description", amount: "Amount", date: "Date", type: "Type", mode: "Account", personal: "Personal", business: "Business", save: "Save entry", cancel: "Cancel", edit: "Edit", delete: "Delete", loading: "Loading...", loadMore: "Load more", retry: "Retry", noEntries: "No matching entries yet.", recentEntries: "Recent entries", loadFailed: "Could not load financial entries. Please try again.", saveFailed: "Could not save this entry. Please check the values and try again.", deleteFailed: "Could not delete this entry. Please try again.", deleteConfirm: "Are you sure you want to delete this entry?", recentIncome: "Loaded income", recentExpenses: "Loaded expenses", totalIncome: "Total Income", totalExpense: "Total Expense", balance: "Balance",
+    addExpense: "Add expense", addIncome: "Add income", income: "Income", expense: "Expense", description: "Description", amount: "Amount", date: "Date", type: "Type", mode: "Account", personal: "Personal", business: "Business", save: "Save entry", cancel: "Cancel", edit: "Edit", delete: "Delete", loading: "Loading...", loadMore: "Load more", retry: "Retry", noEntries: "No matching entries yet.", recentEntries: "Recent entries", loadFailed: "Could not load financial entries. Please try again.", saveFailed: "Could not save this entry. Please check the values and try again.", deleteFailed: "Could not delete this entry. Please try again.", deleteConfirm: "Are you sure you want to delete this entry?", recentIncome: "Total income", recentExpenses: "Total expense", totalIncome: "Total Income", totalExpense: "Total Expense", balance: "Balance",
   },
   hi: {
-    addExpense: "खर्च जोड़ें", addIncome: "आय जोड़ें", income: "आय", expense: "खर्च", description: "विवरण", amount: "रकम", date: "तारीख", type: "प्रकार", mode: "खाता", personal: "व्यक्तिगत", business: "व्यवसाय", save: "एंट्री सेव करें", cancel: "रद्द करें", edit: "बदलें", delete: "हटाएँ", loading: "लोड हो रहा है...", loadMore: "और देखें", retry: "फिर कोशिश करें", noEntries: "अभी कोई एंट्री नहीं है।", recentEntries: "हाल की एंट्री", loadFailed: "वित्तीय एंट्री लोड नहीं हो सकीं। फिर कोशिश करें।", saveFailed: "एंट्री सेव नहीं हुई। विवरण जाँचकर फिर कोशिश करें।", deleteFailed: "एंट्री हटाई नहीं जा सकी। फिर कोशिश करें।", deleteConfirm: "क्या आप इस एंट्री को हटाना चाहते हैं?", recentIncome: "लोड की गई आय", recentExpenses: "लोड किए गए खर्च", totalIncome: "कुल आय", totalExpense: "कुल खर्च", balance: "बैलेंस",
+    addExpense: "खर्च जोड़ें", addIncome: "आय जोड़ें", income: "आय", expense: "खर्च", description: "विवरण", amount: "रकम", date: "तारीख", type: "प्रकार", mode: "खाता", personal: "व्यक्तिगत", business: "व्यवसाय", save: "एंट्री सेव करें", cancel: "रद्द करें", edit: "बदलें", delete: "हटाएँ", loading: "लोड हो रहा है...", loadMore: "और देखें", retry: "फिर कोशिश करें", noEntries: "अभी कोई एंट्री नहीं है।", recentEntries: "हाल की एंट्री", loadFailed: "वित्तीय एंट्री लोड नहीं हो सकीं। फिर कोशिश करें।", saveFailed: "एंट्री सेव नहीं हुई। विवरण जाँचकर फिर कोशिश करें।", deleteFailed: "एंट्री हटाई नहीं जा सकी। फिर कोशिश करें।", deleteConfirm: "क्या आप इस एंट्री को हटाना चाहते हैं?", recentIncome: "कुल आय", recentExpenses: "कुल खर्च", totalIncome: "कुल आय", totalExpense: "कुल खर्च", balance: "बैलेंस",
   },
   hinglish: {
-    addExpense: "Expense add karein", addIncome: "Income add karein", income: "Income", expense: "Expense", description: "Details", amount: "Amount", date: "Date", type: "Type", mode: "Account", personal: "Personal", business: "Business", save: "Entry save karein", cancel: "Cancel", edit: "Edit", delete: "Delete", loading: "Load ho raha hai...", loadMore: "Aur dekhein", retry: "Dobara try karein", noEntries: "Abhi koi matching entry nahi hai.", recentEntries: "Recent entries", loadFailed: "Financial entries load nahi hui. Dobara try karein.", saveFailed: "Entry save nahi hui. Details check karke dobara try karein.", deleteFailed: "Entry delete nahi hui. Dobara try karein.", deleteConfirm: "Kya aap is entry ko delete karna chahte hain?", recentIncome: "Loaded income", recentExpenses: "Loaded expenses", totalIncome: "Total Income", totalExpense: "Total Expense", balance: "Balance",
+    addExpense: "Expense add karein", addIncome: "Income add karein", income: "Income", expense: "Expense", description: "Details", amount: "Amount", date: "Date", type: "Type", mode: "Account", personal: "Personal", business: "Business", save: "Entry save karein", cancel: "Cancel", edit: "Edit", delete: "Delete", loading: "Load ho raha hai...", loadMore: "Aur dekhein", retry: "Dobara try karein", noEntries: "Abhi koi matching entry nahi hai.", recentEntries: "Recent entries", loadFailed: "Financial entries load nahi hui. Dobara try karein.", saveFailed: "Entry save nahi hui. Details check karke dobara try karein.", deleteFailed: "Entry delete nahi hui. Dobara try karein.", deleteConfirm: "Kya aap is entry ko delete karna chahte hain?", recentIncome: "Total income", recentExpenses: "Total expense", totalIncome: "Total Income", totalExpense: "Total Expense", balance: "Balance",
   },
   mr: {
-    addExpense: "खर्च जोडा", addIncome: "उत्पन्न जोडा", income: "उत्पन्न", expense: "खर्च", description: "तपशील", amount: "रक्कम", date: "तारीख", type: "प्रकार", mode: "खाते", personal: "वैयक्तिक", business: "व्यवसाय", save: "नोंद जतन करा", cancel: "रद्द करा", edit: "बदला", delete: "हटवा", loading: "लोड होत आहे...", loadMore: "आणखी पहा", retry: "पुन्हा प्रयत्न करा", noEntries: "अजून जुळणाऱ्या नोंदी नाहीत.", recentEntries: "अलीकडील नोंदी", loadFailed: "आर्थिक नोंदी लोड झाल्या नाहीत. पुन्हा प्रयत्न करा.", saveFailed: "नोंद जतन झाली नाही. तपशील तपासून पुन्हा प्रयत्न करा.", deleteFailed: "नोंद हटवता आली नाही. पुन्हा प्रयत्न करा.", deleteConfirm: "तुम्ही ही नोंद हटवायचा? (प्रयत्न करा)", recentIncome: "लोड केलेले उत्पन्न", recentExpenses: "लोड केलेला खर्च", totalIncome: "एकूण उत्पन्न", totalExpense: "एकूण खर्च", balance: "आय",
+    addExpense: "खर्च जोडा", addIncome: "उत्पन्न जोडा", income: "उत्पन्न", expense: "खर्च", description: "तपशील", amount: "रक्कम", date: "तारीख", type: "प्रकार", mode: "खाते", personal: "वैयक्तिक", business: "व्यवसाय", save: "नोंद जतन करा", cancel: "रद्द करा", edit: "बदला", delete: "हटवा", loading: "लोड होत आहे...", loadMore: "आणखी पहा", retry: "पुन्हा प्रयत्न करा", noEntries: "अजून जुळणाऱ्या नोंदी नाहीत.", recentEntries: "अलीकडील नोंदी", loadFailed: "आर्थिक नोंदी लोड झाल्या नाहीत. पुन्हा प्रयत्न करा.", saveFailed: "नोंद जतन झाली नाही. तपशील तपासून पुन्हा प्रयत्न करा.", deleteFailed: "नोंद हटवता आली नाही. पुन्हा प्रयत्न करा.", deleteConfirm: "तुम्ही ही नोंद हटवू इच्छिता?", recentIncome: "एकूण उत्पन्न", recentExpenses: "एकूण खर्च", totalIncome: "एकूण उत्पन्न", totalExpense: "एकूण खर्च", balance: "आय",
   },
 };
 
@@ -261,7 +261,7 @@ export default function Page() {
       const { data: { user }, error: userError } = await supabase.auth.getUser();
       if (userError) {
         logSupabaseError("auth.getUserForWorkspaceSave", userError);
-        setError(`Could not save workspace settings: ${userError.message || "auth error"}`);
+        setError("Could not save workspace settings. Please try again.");
         return false;
       }
       if (!user) {
@@ -270,25 +270,39 @@ export default function Page() {
         return false;
       }
 
-      const { error: profileReadError } = await supabase
+      const { data: existingProfile, error: profileReadError } = await supabase
         .from("profiles")
         .select("user_id")
         .eq("user_id", user.id)
         .maybeSingle();
       if (profileReadError) {
         logSupabaseError("profiles.readBeforeWorkspaceSave", profileReadError);
-        setError(`Could not save workspace settings: ${profileReadError.message || "profile read failed"}`);
+        setError("Could not save workspace settings. Please try again.");
         return false;
       }
 
-      const { error: saveError } = await supabase.from("profiles").upsert({
-        user_id: user.id,
-        workspace_mode: mode,
-        updated_at: new Date().toISOString(),
-      }, { onConflict: "user_id" });
+      const saveError = existingProfile
+        ? (
+            await supabase
+              .from("profiles")
+              .update({
+                workspace_mode: mode,
+                updated_at: new Date().toISOString(),
+              })
+              .eq("user_id", user.id)
+          ).error
+        : (
+            await supabase
+              .from("profiles")
+              .insert({
+                user_id: user.id,
+                workspace_mode: mode,
+                updated_at: new Date().toISOString(),
+              })
+          ).error;
       if (saveError) {
         logSupabaseError("profiles.saveWorkspaceMode", saveError);
-        setError(`Could not save workspace settings: ${saveError.message || "save failed"}`);
+        setError("Could not save workspace settings. Please try again.");
         return false;
       }
 
@@ -298,8 +312,7 @@ export default function Page() {
       return true;
     } catch (saveError) {
       logSupabaseError("profiles.saveWorkspaceMode.unexpected", saveError);
-      const message = saveError instanceof Error ? saveError.message : "unexpected error";
-      setError(`Could not save workspace settings: ${message}`);
+      setError("Could not save workspace settings. Please try again.");
       return false;
     } finally {
       setWorkspaceBusy(false);

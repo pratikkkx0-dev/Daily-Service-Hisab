@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pencil, Plus, Trash2, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { logSupabaseError } from "@/lib/supabase/log-error";
@@ -43,6 +43,9 @@ type FinancialEntriesPanelProps = {
   businessId?: string | null;
   dashboardTab: string;
   copy: EntryCopy;
+  onTabChange?: (tab: string) => void;
+  quickAdd?: { type: FinancialEntryType; id: number } | null;
+  onQuickAddHandled?: () => void;
 };
 
 type EntryView = Omit<FinancialEntry, "user_id">;
@@ -64,7 +67,7 @@ function formatAmount(amount: number) {
   return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(amount);
 }
 
-export default function FinancialEntriesPanel({ appMode, businessId = null, dashboardTab, copy }: FinancialEntriesPanelProps) {
+export default function FinancialEntriesPanel({ appMode, businessId = null, dashboardTab, copy, onTabChange, quickAdd = null, onQuickAddHandled }: FinancialEntriesPanelProps) {
   const [entries, setEntries] = useState<EntryView[]>([]);
   const [loadedRequestKey, setLoadedRequestKey] = useState("");
   const [isLoadingMore, setIsLoadingMore] = useState(false);
@@ -82,11 +85,52 @@ export default function FinancialEntriesPanel({ appMode, businessId = null, dash
   const [occurredOn, setOccurredOn] = useState(localDateValue);
   const [reloadKey, setReloadKey] = useState(0);
   const [deleteTarget, setDeleteTarget] = useState<EntryView | null>(null);
+  const [toast, setToast] = useState<{ message: string; kind: "success" | "error" } | null>(null);
+  const [highlightEntryId, setHighlightEntryId] = useState<string | null>(null);
+  const lastQuickAddId = useRef(0);
+
+  useEffect(() => {
+    const open = isFormOpen || !!deleteTarget;
+    if (open) document.body.classList.add("sheet-open");
+    else {
+      // only remove if no other sheet backdrops remain open in DOM soon
+      window.setTimeout(() => {
+        if (!document.querySelector('.sheet-backdrop.open, .ios-action-sheet-backdrop')) document.body.classList.remove('sheet-open');
+      }, 0);
+    }
+    return () => {
+      window.setTimeout(() => {
+        if (!document.querySelector('.sheet-backdrop.open, .ios-action-sheet-backdrop')) document.body.classList.remove('sheet-open');
+      }, 0);
+    };
+  }, [isFormOpen, deleteTarget]);
   const entryTypeFilter = dashboardTab === "expenses" || dashboardTab === "bills" ? "expense"
     : dashboardTab === "sales" || dashboardTab === "invoices" ? "income"
       : null;
   const requestKey = `${appMode}:${businessId ?? "none"}:${entryTypeFilter ?? "all"}:${reloadKey}`;
   const isLoading = loadedRequestKey !== requestKey;
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 2600);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  useEffect(() => {
+    if (!highlightEntryId) return;
+    const timer = window.setTimeout(() => setHighlightEntryId(null), 2200);
+    return () => window.clearTimeout(timer);
+  }, [highlightEntryId]);
+
+  useEffect(() => {
+    if (!quickAdd?.id || quickAdd.id === lastQuickAddId.current) return;
+    lastQuickAddId.current = quickAdd.id;
+    const timer = window.setTimeout(() => {
+      openCreateForm(quickAdd.type);
+      onQuickAddHandled?.();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [quickAdd, onQuickAddHandled]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     let active = true;
@@ -114,7 +158,6 @@ export default function FinancialEntriesPanel({ appMode, businessId = null, dash
         else if (appMode === "business" && businessId) query = query.eq("business_id", businessId);
         else if (businessId) query = query.or(`business_id.is.null,business_id.eq.${businessId}`);
         else query = query.is("business_id", null);
-        if (entryTypeFilter) query = query.eq("entry_type", entryTypeFilter);
         const { data, error } = await query;
         if (!active) return;
         if (error) {
@@ -147,7 +190,7 @@ export default function FinancialEntriesPanel({ appMode, businessId = null, dash
     };
   }, [appMode, businessId, entryTypeFilter, requestKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const visibleEntries = entries;
+  const visibleEntries = entryTypeFilter ? entries.filter((entry) => entry.entry_type === entryTypeFilter) : entries;
   const totals = entries.reduce((result, entry) => {
     const cents = amountInCents(Number(entry.amount));
     if (entry.entry_type === "income") result.income += cents;
@@ -225,8 +268,20 @@ export default function FinancialEntriesPanel({ appMode, businessId = null, dash
         setFormError(copy.saveFailed);
         return;
       }
+      const savedType = entryType;
+      const savedAmount = numericAmount;
+      const savedId = (result.data as { id?: string }).id ?? null;
       closeForm();
       setReloadKey((value) => value + 1);
+      setHighlightEntryId(savedId);
+      setToast({
+        message: `${savedType === "income" ? copy.income : copy.expense} added · ${formatAmount(savedAmount)}`,
+        kind: "success",
+      });
+      const oppositeFilter =
+        (savedType === "expense" && (dashboardTab === "sales" || dashboardTab === "invoices")) ||
+        (savedType === "income" && (dashboardTab === "expenses" || dashboardTab === "bills"));
+      if (oppositeFilter) onTabChange?.("home");
     } catch (saveError) {
       logSupabaseError("financial_entries.save", saveError);
       setFormError(copy.saveFailed);
@@ -276,7 +331,6 @@ export default function FinancialEntriesPanel({ appMode, businessId = null, dash
       else if (appMode === "business" && businessId) query = query.eq("business_id", businessId);
       else if (appMode === "both" && businessId) query = query.or(`business_id.is.null,business_id.eq.${businessId}`);
       else query = query.is("business_id", null);
-      if (entryTypeFilter) query = query.eq("entry_type", entryTypeFilter);
       const { data, error } = await query;
       if (error) {
         logSupabaseError("financial_entries.loadMore", error);
@@ -304,9 +358,9 @@ export default function FinancialEntriesPanel({ appMode, businessId = null, dash
           <div><span>{copy.balance}</span><strong className={balance >= 0 ? "positive" : "negative"}>{balance >= 0 ? "+" : ""}{formatAmount(Math.abs(balance))}</strong></div>
         </section>
       ) : (
-        <section className="hero-metrics" aria-label="Recent financial totals">
-          <div><span>{copy.recentIncome}</span><strong>{formatAmount(totals.income / 100)}</strong></div>
-          <div><span>{copy.recentExpenses}</span><strong>{formatAmount(totals.expenses / 100)}</strong></div>
+        <section className="hero-metrics" aria-label="Financial totals">
+          <div><span>{copy.recentIncome}</span><strong className="positive">{formatAmount(totals.income / 100)}</strong></div>
+          <div><span>{copy.recentExpenses}</span><strong className="negative">{formatAmount(totals.expenses / 100)}</strong></div>
         </section>
       )}
 
@@ -344,12 +398,12 @@ export default function FinancialEntriesPanel({ appMode, businessId = null, dash
           </div>
 
         {loadError && <p className="error-message" role="alert">{loadError}{entries.length === 0 && <button type="button" className="text-button" onClick={() => setReloadKey((value) => value + 1)}>{copy.retry}</button>}</p>}
-        {isLoading ? <p className="muted financial-entry-status">{copy.loading}</p> : loadError && entries.length === 0 ? null : visibleEntries.length === 0 ? (
+        {isLoading ? <div className="entry-skeleton-list" aria-label={copy.loading} aria-busy="true">{Array.from({ length: 5 }).map((_, i) => <div className="entry-skeleton-row" key={i}><div className="entry-skeleton-lines"><div className="skeleton-line medium" /><div className="skeleton-line short" /></div><div className="skeleton-line amount" /></div>)}</div> : loadError && entries.length === 0 ? null : visibleEntries.length === 0 ? (
           <p className="muted financial-entry-status">{copy.noEntries}</p>
         ) : (
           <div className="entry-list">
             {visibleEntries.map((entry) => (
-              <article className="entry financial-entry" key={entry.id}>
+              <article className={`entry financial-entry${highlightEntryId === entry.id ? " is-new" : ""}`} key={entry.id}>
                 <span className="entry-icon">{entry.entry_type === "income" ? "+" : "-"}</span>
                 <span className="entry-copy"><strong>{entry.description}</strong><small>{entry.entry_mode === "personal" ? copy.personal : copy.business} · {new Date(`${entry.occurred_on}T00:00:00`).toLocaleDateString()}</small></span>
                 <strong className={entry.entry_type === "income" ? "positive" : "negative"}>{entry.entry_type === "income" ? "+" : "-"}{formatAmount(Number(entry.amount))}</strong>
@@ -365,6 +419,7 @@ export default function FinancialEntriesPanel({ appMode, businessId = null, dash
         {hasMore && !isLoading && <button type="button" className="text-button financial-load-more" disabled={isLoadingMore} onClick={() => void loadMore()}>{isLoadingMore ? copy.loading : copy.loadMore}</button>}
       </section>
 
+      {toast && <div className={`app-toast ${toast.kind}`} role="status" aria-live="polite">{toast.message}</div>}
       {deleteTarget && (
         <div className="ios-action-sheet-backdrop" role="dialog" aria-modal="true" aria-label={copy.delete} onClick={(event) => event.target === event.currentTarget && setDeleteTarget(null)}>
           <div className="ios-action-sheet">

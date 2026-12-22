@@ -15,5 +15,47 @@ const text = {
 
 export default function ProfilePanel({ userLabel, appMode, language, businessId, onModeChange, onLanguageChange, onBusinessChange, onSignOut }: Props) {
   const copy = text[language];
-  return <section className="module-panel profile-panel"><p className="eyebrow">Account</p><h2>{copy.profile}</h2><div className="profile-card"><span className="profile-avatar">{userLabel.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase()}</span><div><strong>{userLabel || "Account"}</strong><small>{copy.account}</small></div></div><div className="settings-group"><strong>{copy.workspace}</strong><div className="settings-options">{(["personal", "business", "both"] as AppMode[]).map((mode) => <button type="button" key={mode} className={appMode === mode ? "selected" : ""} onClick={() => onModeChange(mode)}>{copy[mode]}</button>)}</div></div><div className="settings-group"><strong>{copy.language}</strong><div className="settings-options">{(["en", "hi", "mr", "hinglish"] as Language[]).map((value) => <button type="button" key={value} className={language === value ? "selected" : ""} onClick={() => onLanguageChange(value)}>{value === "hinglish" ? "Hinglish" : value === "en" ? "English" : value === "hi" ? "हिन्दी" : "मराठी"}</button>)}</div></div><BusinessWorkspacePanel language={language} businessId={businessId} onBusinessChange={onBusinessChange} /><button type="button" className="primary-button profile-signout" onClick={onSignOut}>{copy.signOut}</button></section>;
+  const initials = userLabel.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase() || "U";
+  return (
+    <section className="module-panel profile-panel ios-profile">
+      <div className="profile-page-head">
+        <p className="eyebrow">Account</p>
+        <h2>{copy.profile}</h2>
+      </div>
+
+      <div className="profile-group">
+        <p className="profile-group-label">{copy.account}</p>
+        <div className="profile-card profile-card-ios">
+          <span className="profile-avatar">{initials}</span>
+          <div className="profile-card-copy">
+            <strong>{userLabel || "Account"}</strong>
+            <small>{copy.account}</small>
+          </div>
+        </div>
+      </div>
+
+      <div className="profile-group">
+        <p className="profile-group-label">{copy.workspace}</p>
+        <div className="settings-group profile-settings-group">
+          <div className="settings-options">{(["personal", "business", "both"] as AppMode[]).map((mode) => <button type="button" key={mode} className={appMode === mode ? "selected" : ""} onClick={() => onModeChange(mode)}>{copy[mode]}</button>)}</div>
+        </div>
+      </div>
+
+      <div className="profile-group">
+        <p className="profile-group-label">{copy.language}</p>
+        <div className="settings-group profile-settings-group">
+          <div className="settings-options">{(["en", "hi", "mr", "hinglish"] as Language[]).map((value) => <button type="button" key={value} className={language === value ? "selected" : ""} onClick={() => onLanguageChange(value)}>{value === "hinglish" ? "Hinglish" : value === "en" ? "English" : value === "hi" ? "हिन्दी" : "मराठी"}</button>)}</div>
+        </div>
+      </div>
+
+      <div className="profile-group">
+        <p className="profile-group-label">Business</p>
+        <BusinessWorkspacePanel language={language} businessId={businessId} onBusinessChange={onBusinessChange} />
+      </div>
+
+      <div className="profile-group profile-signout-group">
+        <button type="button" className="primary-button profile-signout" onClick={onSignOut}>{copy.signOut}</button>
+      </div>
+    </section>
+  );
 }

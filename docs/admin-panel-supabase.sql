@@ -227,14 +227,20 @@ begin
     from auth.users u
     left join public.profiles p on p.user_id = u.id
     left join (
-      select user_id, count(*)::bigint as cnt from public.financial_entries group by user_id
-    ) fe on fe.user_id = u.id
+      select fe.user_id as uid, count(*)::bigint as cnt
+      from public.financial_entries fe
+      group by fe.user_id
+    ) fe on fe.uid = u.id
     left join (
-      select owner_id as user_id, count(*)::bigint as cnt from public.businesses group by owner_id
-    ) b on b.user_id = u.id
+      select b.owner_id as uid, count(*)::bigint as cnt
+      from public.businesses b
+      group by b.owner_id
+    ) b on b.uid = u.id
     left join (
-      select user_id, count(*)::bigint as cnt from public.customers group by user_id
-    ) c on c.user_id = u.id
+      select c.user_id as uid, count(*)::bigint as cnt
+      from public.customers c
+      group by c.user_id
+    ) c on c.uid = u.id
     order by u.created_at desc
     limit greatest(1, least(coalesce(p_limit, 500), 500))
     offset greatest(coalesce(p_offset, 0), 0);
@@ -322,9 +328,9 @@ begin
   where id = p_user_id;
   if not found then raise exception 'User not found'; end if;
 
-  update public.profiles
+  update public.profiles p
   set workspace_mode = p_workspace_mode, language = p_language, updated_at = now()
-  where user_id = p_user_id;
+  where p.user_id = p_user_id;
 end;
 $$;
 
@@ -361,12 +367,12 @@ begin
   where id = p_user_id;
   if not found then raise exception 'User not found'; end if;
 
-  update public.profiles
+  update public.profiles p
   set workspace_mode = p_workspace_mode,
       language = p_language,
       role = p_role,
       updated_at = now()
-  where user_id = p_user_id;
+  where p.user_id = p_user_id;
 end;
 $$;
 
@@ -421,9 +427,9 @@ declare
   v_customers bigint;
 begin
   if not public.is_admin() then raise exception 'Not allowed'; end if;
-  select count(*) into v_entries from public.financial_entries where user_id = p_user_id;
-  select count(*) into v_businesses from public.businesses where owner_id = p_user_id;
-  select count(*) into v_customers from public.customers where user_id = p_user_id;
+  select count(*) into v_entries from public.financial_entries fe where fe.user_id = p_user_id;
+  select count(*) into v_businesses from public.businesses b where b.owner_id = p_user_id;
+  select count(*) into v_customers from public.customers c where c.user_id = p_user_id;
   return jsonb_build_object(
     'entries', v_entries,
     'businesses', v_businesses,
@@ -479,8 +485,8 @@ declare
   v_invoices bigint;
 begin
   if not public.is_admin() then raise exception 'Not allowed'; end if;
-  select count(*) into v_customers from public.customers where business_id = p_business_id;
-  select count(*) into v_invoices from public.invoices where business_id = p_business_id;
+  select count(*) into v_customers from public.customers c where c.business_id = p_business_id;
+  select count(*) into v_invoices from public.invoices i where i.business_id = p_business_id;
   return jsonb_build_object('customers', v_customers, 'invoices', v_invoices);
 end;
 $$;

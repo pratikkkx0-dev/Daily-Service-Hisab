@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Bell,
   Building2,
@@ -108,6 +108,15 @@ export default function SampleDashboard({
 }: SampleDashboardProps) {
   const personal = appMode === "personal";
   const [moreOpen, setMoreOpen] = useState(false);
+  const [addChooserOpen, setAddChooserOpen] = useState(false);
+  const [quickAdd, setQuickAdd] = useState<{ type: "income" | "expense"; id: number } | null>(null);
+
+  useEffect(() => {
+    const open = moreOpen || addChooserOpen;
+    if (open) document.body.classList.add("sheet-open");
+    else window.setTimeout(() => { if (!document.querySelector('.sheet-backdrop.open, .ios-action-sheet-backdrop')) document.body.classList.remove('sheet-open'); }, 0);
+    return () => { window.setTimeout(() => { if (!document.querySelector('.sheet-backdrop.open, .ios-action-sheet-backdrop')) document.body.classList.remove('sheet-open'); }, 0); };
+  }, [moreOpen, addChooserOpen]);
   const initials = userLabel
     .split(/\s+/)
     .map((part) => part[0])
@@ -187,9 +196,21 @@ export default function SampleDashboard({
           <button type="button" className="icon-button mobile-menu" aria-label={copy.openMenu} aria-expanded={menuOpen} onClick={onMenuToggle}>
             <Menu />
           </button>
-          <div>
-            <p className="greeting">{greeting}</p>
-            <h1>{personal ? copy.personalTitle : copy.workspaceTitle}</h1>
+          <div className="dashboard-header-copy">
+            {dashboardTab === "home" && <p className="greeting">{greeting}</p>}
+            <h1 className="dashboard-screen-title">{
+              dashboardTab === "home" ? "Home"
+              : dashboardTab === "expenses" || dashboardTab === "bills" ? copy.expenses
+              : dashboardTab === "sales" ? copy.records
+              : dashboardTab === "records" ? copy.records
+              : dashboardTab === "invoices" ? copy.invoices
+              : dashboardTab === "customers" ? copy.customers
+              : dashboardTab === "products" ? copy.products
+              : dashboardTab === "profile" ? copy.profile
+              : dashboardTab === "reports" ? copy.reports
+              : dashboardTab === "monthly-report" ? copy.monthlyReport
+              : (personal ? copy.personalTitle : copy.workspaceTitle)
+            }</h1>
           </div>
           <button type="button" className="icon-button" aria-label={copy.notifications} aria-expanded={notificationsOpen} onClick={onNotificationsToggle}>
             <Bell size={20} />
@@ -222,19 +243,31 @@ export default function SampleDashboard({
         {error && <p className="error-message" role="alert">{error}</p>}
         {dashboardTab === "monthly-report" ? <MonthlyReportPanel appMode={appMode} language={language} businessId={businessId} />
           : dashboardTab === "reports" ? <ReportsPanel appMode={appMode} language={language} businessId={businessId} />
-          : dashboardTab === "customers" || dashboardTab === "products" || dashboardTab === "invoices" ? <BusinessModulesPanel view={dashboardTab} language={language} businessId={businessId} />
+          : dashboardTab === "customers" || dashboardTab === "products" || dashboardTab === "invoices" ? <BusinessModulesPanel view={dashboardTab} language={language} businessId={businessId} onTabChange={onTabChange} />
           : dashboardTab === "profile" ? <ProfilePanel userLabel={userLabel} appMode={appMode} language={language} businessId={businessId} onModeChange={onModeChange} onLanguageChange={onLanguageChange} onBusinessChange={onBusinessChange} onSignOut={onSignOut} />
-          : <FinancialEntriesPanel appMode={appMode} dashboardTab={dashboardTab} copy={entryCopy} businessId={businessId} />}
+          : <FinancialEntriesPanel appMode={appMode} dashboardTab={dashboardTab} copy={entryCopy} businessId={businessId} onTabChange={onTabChange} quickAdd={quickAdd} onQuickAddHandled={() => setQuickAdd(null)} />}
       </section>
 
       <nav className="bottom-nav" aria-label="Mobile navigation">
         <button type="button" className={dashboardTab === "home" ? "active" : ""} onClick={() => { setMoreOpen(false); onTabChange("home"); }}><LayoutDashboard /><span>{copy.home}</span></button>
         <button type="button" className={dashboardTab === "expenses" || dashboardTab === "bills" || dashboardTab === "sales" || dashboardTab === "records" ? "active" : ""} onClick={() => { setMoreOpen(false); onTabChange(personal ? "expenses" : "invoices"); }}><WalletCards /><span>{personal ? copy.expenses : copy.invoices}</span></button>
-        <button type="button" className="create-button" aria-label={copy.createNew} onClick={() => { setMoreOpen(false); onTabChange(personal ? "expenses" : "sales"); }}><span>+</span></button>
+        <button type="button" className="create-button" aria-label={copy.createNew} onClick={() => { setMoreOpen(false); setAddChooserOpen(true); }}><span>+</span></button>
         <button type="button" className={dashboardTab === "customers" || dashboardTab === "products" || dashboardTab === "monthly-report" || dashboardTab === "reports" ? "active" : ""} onClick={() => { setMoreOpen(false); onTabChange(personal ? "monthly-report" : "customers"); }}>{personal ? <Calendar /> : <UserRound />}<span>{personal ? copy.monthlyReport : copy.customers}</span></button>
         <button type="button" className={moreOpen || dashboardTab === "profile" ? "active" : ""} onClick={() => setMoreOpen((value) => !value)} aria-expanded={moreOpen} aria-haspopup="dialog"><Ellipsis /><span>More</span></button>
       </nav>
 
+      {addChooserOpen && (
+        <div className="ios-action-sheet-backdrop" role="dialog" aria-modal="true" aria-label={copy.createNew} onClick={(event) => event.target === event.currentTarget && setAddChooserOpen(false)}>
+          <div className="ios-action-sheet">
+            <div className="ios-action-sheet-group">
+              <p className="ios-action-sheet-message">{copy.createNew}</p>
+              <button type="button" className="ios-action-sheet-button" onClick={() => { setAddChooserOpen(false); onTabChange("home"); setQuickAdd({ type: "expense", id: Date.now() }); }}>{entryCopy.addExpense}</button>
+              <button type="button" className="ios-action-sheet-button" onClick={() => { setAddChooserOpen(false); onTabChange("home"); setQuickAdd({ type: "income", id: Date.now() }); }}>{entryCopy.addIncome}</button>
+            </div>
+            <button type="button" className="ios-action-sheet-button cancel" onClick={() => setAddChooserOpen(false)}>{entryCopy.cancel}</button>
+          </div>
+        </div>
+      )}
       {moreOpen && (
         <div className="mobile-more-backdrop" onClick={() => setMoreOpen(false)}>
           <div className="mobile-more-sheet" role="dialog" aria-modal="true" aria-label="More" onClick={(event) => event.stopPropagation()}>
