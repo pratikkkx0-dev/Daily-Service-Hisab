@@ -318,10 +318,10 @@ export default function FinancialEntriesPanel({ appMode, businessId = null, dash
           </div>
         </div>
 
-        {isFormOpen && (
+        {isFormOpen && !editingId && (
           <form className="financial-entry-form" onSubmit={saveEntry}>
             <div className="financial-entry-form-heading">
-              <strong>{editingId ? copy.edit : entryType === "income" ? copy.addIncome : copy.addExpense}</strong>
+              <strong>{entryType === "income" ? copy.addIncome : copy.addExpense}</strong>
               <button type="button" className="icon-button" aria-label={copy.cancel} onClick={closeForm}><X size={18} /></button>
             </div>
             <div className="financial-entry-form-grid">
@@ -345,15 +345,33 @@ export default function FinancialEntriesPanel({ appMode, businessId = null, dash
         ) : (
           <div className="entry-list">
             {visibleEntries.map((entry) => (
-              <article className="entry financial-entry" key={entry.id}>
-                <span className="entry-icon">{entry.entry_type === "income" ? "+" : "-"}</span>
-                <span className="entry-copy"><strong>{entry.description}</strong><small>{entry.entry_mode === "personal" ? copy.personal : copy.business} · {new Date(`${entry.occurred_on}T00:00:00`).toLocaleDateString()}</small></span>
-                <strong className={entry.entry_type === "income" ? "positive" : "negative"}>{entry.entry_type === "income" ? "+" : "-"}{formatAmount(Number(entry.amount))}</strong>
-                <span className="financial-entry-row-actions">
-                  <button type="button" aria-label={`${copy.edit}: ${entry.description}`} title={copy.edit} onClick={() => openEditForm(entry)}><Pencil size={16} /></button>
-                  <button type="button" aria-label={`${copy.delete}: ${entry.description}`} title={copy.delete} onClick={() => void deleteEntry(entry)}><Trash2 size={16} /></button>
-                </span>
-              </article>
+              entry.id === editingId ? (
+                <form className="entry financial-entry financial-entry-edit-row" key={entry.id} onSubmit={saveEntry}>
+                  <span className="entry-icon">{entryType === "income" ? "+" : "-"}</span>
+                  <div className="financial-entry-inline-fields">
+                    <input required maxLength={160} className="financial-inline-input" value={description} onChange={(event) => setDescription(event.target.value)} placeholder={copy.description} aria-label={copy.description} />
+                    <input required type="number" min="0.01" max="9999999999.99" step="0.01" inputMode="decimal" className="financial-inline-input" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder={copy.amount} aria-label={copy.amount} />
+                    <input required type="date" className="financial-inline-input" value={occurredOn} onChange={(event) => setOccurredOn(event.target.value)} aria-label={copy.date} />
+                    <select className="financial-inline-input" value={entryType} onChange={(event) => setEntryType(event.target.value as FinancialEntryType)} aria-label={copy.type}><option value="expense">{copy.expense}</option><option value="income">{copy.income}</option></select>
+                    {appMode === "both" && <select className="financial-inline-input" value={entryMode} onChange={(event) => setEntryMode(event.target.value as FinancialEntryMode)} aria-label={copy.mode}><option value="personal">{copy.personal}</option><option value="business">{copy.business}</option></select>}
+                    {formError && <p className="error-message financial-inline-error" role="alert">{formError}</p>}
+                  </div>
+                  <span className="financial-entry-row-actions">
+                    <button type="submit" className="entry-add-button" disabled={isSaving}>{isSaving ? copy.loading : copy.save}</button>
+                    <button type="button" className="icon-button" aria-label={copy.cancel} title={copy.cancel} onClick={closeForm}><X size={16} /></button>
+                  </span>
+                </form>
+              ) : (
+                <article className="entry financial-entry" key={entry.id}>
+                  <span className="entry-icon">{entry.entry_type === "income" ? "+" : "-"}</span>
+                  <span className="entry-copy"><strong>{entry.description}</strong><small>{entry.entry_mode === "personal" ? copy.personal : copy.business} · {new Date(`${entry.occurred_on}T00:00:00`).toLocaleDateString()}</small></span>
+                  <strong className={entry.entry_type === "income" ? "positive" : "negative"}>{entry.entry_type === "income" ? "+" : "-"}{formatAmount(Number(entry.amount))}</strong>
+                  <span className="financial-entry-row-actions">
+                    <button type="button" aria-label={`${copy.edit}: ${entry.description}`} title={copy.edit} onClick={() => openEditForm(entry)}><Pencil size={16} /></button>
+                    <button type="button" aria-label={`${copy.delete}: ${entry.description}`} title={copy.delete} onClick={() => void deleteEntry(entry)}><Trash2 size={16} /></button>
+                  </span>
+                </article>
+              )
             ))}
           </div>
         )}
