@@ -657,7 +657,9 @@ begin
 end;
 $$;
 
-create or replace function public.admin_list_entries(p_limit integer default 500, p_offset integer default 0)
+drop function if exists public.admin_list_entries(integer, integer);
+drop function if exists public.admin_list_entries(integer, integer, uuid);
+create or replace function public.admin_list_entries(p_limit integer default 500, p_offset integer default 0, p_user_id uuid default null)
 returns table (
   id uuid,
   user_id uuid,
@@ -670,7 +672,8 @@ returns table (
   description text,
   occurred_on date,
   created_at timestamptz,
-  business_id uuid
+  business_id uuid,
+  business_name text
 )
 language plpgsql
 stable
@@ -692,9 +695,12 @@ begin
     e.description::text,
     e.occurred_on,
     e.created_at,
-    e.business_id
+    e.business_id,
+    b.name::text as business_name
   from public.financial_entries e
   left join auth.users u on u.id = e.user_id
+  left join public.businesses b on b.id = e.business_id
+  where p_user_id is null or e.user_id = p_user_id
   order by e.occurred_on desc, e.created_at desc
   limit greatest(1, least(coalesce(p_limit, 500), 500))
   offset greatest(coalesce(p_offset, 0), 0);
@@ -817,7 +823,7 @@ revoke all on function public.admin_update_entry(uuid, text, numeric, text, date
 revoke all on function public.admin_delete_entry(uuid) from public, anon;
 revoke all on function public.admin_list_businesses(integer, integer) from public, anon;
 revoke all on function public.admin_list_customers(integer, integer) from public, anon;
-revoke all on function public.admin_list_entries(integer, integer) from public, anon;
+revoke all on function public.admin_list_entries(integer, integer, uuid) from public, anon;
 revoke all on function public.admin_list_invoices(integer, integer) from public, anon;
 revoke all on function public.admin_update_invoice(uuid, text, text, text, date, date, text) from public, anon;
 revoke all on function public.admin_delete_invoice(uuid) from public, anon;
@@ -838,7 +844,7 @@ grant execute on function public.admin_update_entry(uuid, text, numeric, text, d
 grant execute on function public.admin_delete_entry(uuid) to authenticated;
 grant execute on function public.admin_list_businesses(integer, integer) to authenticated;
 grant execute on function public.admin_list_customers(integer, integer) to authenticated;
-grant execute on function public.admin_list_entries(integer, integer) to authenticated;
+grant execute on function public.admin_list_entries(integer, integer, uuid) to authenticated;
 grant execute on function public.admin_list_invoices(integer, integer) to authenticated;
 grant execute on function public.admin_update_invoice(uuid, text, text, text, date, date, text) to authenticated;
 grant execute on function public.admin_delete_invoice(uuid) to authenticated;

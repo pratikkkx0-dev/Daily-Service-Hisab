@@ -77,6 +77,7 @@ export type AdminEntryRow = {
   occurred_on: string;
   created_at: string;
   business_id: string | null;
+  business_name: string | null;
 };
 
 export type AdminInvoiceRow = {
@@ -208,7 +209,7 @@ export type Database = {
       admin_overview_stats: { Args: Record<string, never>; Returns: Json };
       admin_list_businesses: { Args: { p_limit: number; p_offset: number }; Returns: AdminBusinessRow[] };
       admin_list_customers: { Args: { p_limit: number; p_offset: number }; Returns: AdminCustomerRow[] };
-      admin_list_entries: { Args: { p_limit: number; p_offset: number }; Returns: AdminEntryRow[] };
+      admin_list_entries: { Args: { p_limit: number; p_offset: number; p_user_id?: string | null }; Returns: AdminEntryRow[] };
       admin_update_business: { Args: { p_business_id: string; p_name: string }; Returns: undefined };
       admin_delete_business: { Args: { p_business_id: string; p_confirm_name: string }; Returns: undefined };
       admin_business_impact: { Args: { p_business_id: string }; Returns: Json };

@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import {
   Activity,
@@ -190,6 +190,14 @@ export default function AdminPanel({ adminUserId, adminEmail }: AdminPanelProps)
   const [confirmState, setConfirmState] = useState<ConfirmState | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
 
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  const [userDetailEntries, setUserDetailEntries] = useState<AdminEntryRow[]>([]);
+  const [userDetailLoading, setUserDetailLoading] = useState(false);
+  const [userDetailError, setUserDetailError] = useState("");
+  const [userDetailFilter, setUserDetailFilter] = useState<"all" | "income" | "expense" | "personal" | "business">("all");
+  const [userDetailVisibleCount, setUserDetailVisibleCount] = useState(20);
+  const userDetailRequestRef = useRef(0);
+
   useEffect(() => {
     let active = true;
     const supabase = createClient();
@@ -328,9 +336,78 @@ export default function AdminPanel({ adminUserId, adminEmail }: AdminPanelProps)
     });
   }, [entries, entryFilter, entrySearch]);
 
+  const selectedUser = useMemo(() => users.find((user) => user.user_id === selectedUserId) ?? null, [users, selectedUserId]);
+
+  async function loadUserDetail(userId: string) {
+    const requestId = ++userDetailRequestRef.current;
+    setUserDetailLoading(true);
+    setUserDetailError("");
+    try {
+      const rows = await fetchAll<AdminEntryRow>(async (offset, pageSize) => {
+        const { data, error } = await createClient().rpc("admin_list_entries", { p_limit: pageSize, p_offset: offset, p_user_id: userId });
+        return { data, error };
+      });
+      if (userDetailRequestRef.current !== requestId) return;
+      setUserDetailEntries(rows);
+      setUserDetailVisibleCount(20);
+    } catch (err) {
+      if (userDetailRequestRef.current !== requestId) return;
+      logSupabaseError("admin.userDetail.entries", err);
+      setUserDetailEntries([]);
+      setUserDetailError(errorMessage(err, "Could not load user entries."));
+    } finally {
+      if (userDetailRequestRef.current === requestId) setUserDetailLoading(false);
+    }
+  }
+
+  const filteredUserDetailEntries = useMemo(() => {
+    return userDetailEntries.filter((entry) => {
+      if (userDetailFilter === "income") return entry.entry_type === "income";
+      if (userDetailFilter === "expense") return entry.entry_type === "expense";
+      if (userDetailFilter === "personal") return entry.business_id === null;
+      if (userDetailFilter === "business") return entry.business_id !== null;
+      return true;
+    });
+  }, [userDetailEntries, userDetailFilter]);
+
+  const userDetailSummary = useMemo(() => {
+    return filteredUserDetailEntries.reduce((result, entry) => {
+      const amount = Number(entry.amount || 0);
+      if (entry.entry_type === "income") result.income += amount;
+      else result.expense += amount;
+      result.total += 1;
+      return result;
+    }, { total: 0, income: 0, expense: 0 });
+  }, [filteredUserDetailEntries]);
+
+  const visibleUserDetailEntries = useMemo(() => filteredUserDetailEntries.slice(0, userDetailVisibleCount), [filteredUserDetailEntries, userDetailVisibleCount]);
+
+  function openUserDetail(userId: string) {
+    setSelectedUserId(userId);
+    setUserDetailFilter("all");
+    setUserDetailVisibleCount(20);
+    setUserDetailError("");
+    setUserDetailEntries([]);
+    void loadUserDetail(userId);
+  }
+
+  function closeUserDetail() {
+    userDetailRequestRef.current += 1;
+    setSelectedUserId(null);
+    setUserDetailEntries([]);
+    setUserDetailError("");
+    setUserDetailFilter("all");
+    setUserDetailVisibleCount(20);
+    setUserDetailLoading(false);
+  }
+
   function refresh() {
     setNotice("");
     setRefreshKey((value) => value + 1);
+  }
+
+  function refreshUserDetail() {
+    if (selectedUserId) void loadUserDetail(selectedUserId);
   }
 
   function markSaved(message: string) {
@@ -516,6 +593,7 @@ export default function AdminPanel({ adminUserId, adminEmail }: AdminPanelProps)
     setEditingEntry(null);
     markSaved("Entry updated.");
     refresh();
+    if (selectedUserId) refreshUserDetail();
   }
 
   async function confirmDeleteEntry() {
@@ -527,6 +605,7 @@ export default function AdminPanel({ adminUserId, adminEmail }: AdminPanelProps)
     setConfirmState(null);
     markSaved("Entry deleted.");
     refresh();
+    if (selectedUserId) refreshUserDetail();
   }
 
   async function saveInvoice(event: FormEvent<HTMLFormElement>) {
@@ -722,12 +801,20 @@ export default function AdminPanel({ adminUserId, adminEmail }: AdminPanelProps)
                     <tbody>
                       {visibleUsers.map((user) => (
                         <tr key={user.user_id}>
-                          <td data-label="Name"><div className="admin-cell-primary">{user.full_name || "—"}</div></td>
+                          <td data-label="Name">
+                            <button type="button" className="admin-link-button admin-cell-primary" onClick={() => openUserDetail(user.user_id)}>
+                              {user.full_name || "—"}
+                            </button>
+                          </td>
                           <td data-label="Email">{user.email || "—"}</td>
                           <td data-label="Role"><span className={user.role === "admin" ? "admin-pill admin-pill-admin" : "admin-pill"}>{user.role}</span></td>
                           <td data-label="Workspace">{user.workspace_mode || "—"}</td>
                           <td data-label="Join Date">{formatDate(user.created_at)}</td>
-                          <td data-label="Entries">{user.entry_count ?? 0}</td>
+                          <td data-label="Entries">
+                            <button type="button" className="admin-link-button" onClick={() => openUserDetail(user.user_id)}>
+                              {user.entry_count ?? 0}
+                            </button>
+                          </td>
                           <td data-label="Actions">
                             <div className="admin-row-actions">
                               <button type="button" className="admin-icon-button" aria-label={`Edit ${user.email || user.user_id}`} onClick={() => { setEditingUser(user); setUserDraft({ fullName: user.full_name ?? "", role: user.role, workspaceMode: (user.workspace_mode ?? "") as WorkspaceMode | "", language: user.language }); }}>
@@ -956,6 +1043,97 @@ export default function AdminPanel({ adminUserId, adminEmail }: AdminPanelProps)
           </>
         )}
       </section>
+      {selectedUserId && (
+        <div className="admin-drawer-backdrop" role="dialog" aria-modal="true" aria-label="User details" onClick={(event) => event.target === event.currentTarget && closeUserDetail()}>
+          <aside className="admin-drawer">
+            <div className="admin-drawer-header">
+              <div>
+                <button type="button" className="admin-link-muted admin-back-button" onClick={closeUserDetail}>← Back to Users</button>
+                <p className="admin-eyebrow">User detail</p>
+                <h2>{selectedUser?.full_name || selectedUser?.email || "User"}</h2>
+                <p className="admin-subtitle">{selectedUser?.email || "—"}</p>
+              </div>
+              <button type="button" className="admin-icon-button" onClick={closeUserDetail} aria-label="Close user details"><X size={18} /></button>
+            </div>
+
+            <div className="admin-drawer-meta">
+              <div><span className="admin-meta-label">Role</span><span className={selectedUser?.role === "admin" ? "admin-pill admin-pill-admin" : "admin-pill"}>{selectedUser?.role || "—"}</span></div>
+              <div><span className="admin-meta-label">Workspace</span><strong>{selectedUser?.workspace_mode || "—"}</strong></div>
+              <div><span className="admin-meta-label">Join date</span><strong>{formatDate(selectedUser?.created_at)}</strong></div>
+              <div><span className="admin-meta-label">User ID</span><strong className="admin-mono">{selectedUser?.user_id || selectedUserId}</strong></div>
+            </div>
+
+            <div className="admin-stat-grid admin-stat-grid-4 admin-user-detail-stats">
+              <article className="admin-stat-card"><div><p>Total Entries</p><strong>{userDetailSummary.total}</strong></div></article>
+              <article className="admin-stat-card"><div><p>Total Income</p><strong className="admin-positive">{formatAmount(userDetailSummary.income)}</strong></div></article>
+              <article className="admin-stat-card"><div><p>Total Expense</p><strong className="admin-negative">{formatAmount(userDetailSummary.expense)}</strong></div></article>
+              <article className="admin-stat-card"><div><p>Net Balance</p><strong className={(userDetailSummary.income - userDetailSummary.expense) >= 0 ? "admin-positive" : "admin-negative"}>{formatAmount(userDetailSummary.income - userDetailSummary.expense)}</strong></div></article>
+            </div>
+
+            <div className="admin-user-detail-toolbar">
+              <div className="admin-filter-chips" aria-label="Entry filters">
+                {(["all", "income", "expense", "personal", "business"] as const).map((filter) => (
+                  <button key={filter} type="button" className={userDetailFilter === filter ? "admin-mobile-tab active" : "admin-mobile-tab"} onClick={() => { setUserDetailFilter(filter); setUserDetailVisibleCount(20); }}>
+                    {filter === "all" ? "All" : filter === "income" ? "Income" : filter === "expense" ? "Expense" : filter === "personal" ? "Personal" : "Business"}
+                  </button>
+                ))}
+              </div>
+              <p className="admin-muted">Showing {visibleUserDetailEntries.length} of {filteredUserDetailEntries.length} entries</p>
+            </div>
+
+            {userDetailError && <div className="admin-banner admin-banner-error" role="alert"><ShieldAlert size={18} /><span>{userDetailError}</span></div>}
+
+            {userDetailLoading ? (
+              <div className="admin-loading"><LoaderCircle size={22} className="admin-spin" /><span>Loading user entries...</span></div>
+            ) : (
+              <>
+                <div className="admin-table-wrap admin-drawer-table-wrap">
+                  <table className="admin-table">
+                    <thead>
+                      <tr>
+                        <th>Date</th>
+                        <th>Type</th>
+                        <th>Amount</th>
+                        <th>Category</th>
+                        <th>Note</th>
+                        <th>Scope</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {visibleUserDetailEntries.map((entry) => (
+                        <tr key={entry.id}>
+                          <td data-label="Date">{formatDate(entry.occurred_on)}</td>
+                          <td data-label="Type"><span className={entry.entry_type === "income" ? "admin-pill admin-pill-income" : "admin-pill admin-pill-expense"}>{entry.entry_type}</span></td>
+                          <td data-label="Amount" className={entry.entry_type === "income" ? "admin-positive" : "admin-negative"}>{entry.entry_type === "income" ? "+" : "-"}{formatAmount(Number(entry.amount))}</td>
+                          <td data-label="Category">{entry.category || "—"}</td>
+                          <td data-label="Note"><div className="admin-cell-primary">{entry.note || entry.description || "—"}</div>{entry.note && entry.description && entry.note !== entry.description ? <div className="admin-cell-sub">{entry.description}</div> : null}</td>
+                          <td data-label="Scope">
+                            <span className={entry.business_id ? "admin-pill admin-pill-admin" : "admin-pill"}>{entry.business_id ? "Business" : "Personal"}</span>
+                            {entry.business_id ? <div className="admin-cell-sub">{entry.business_name || entry.business_id}</div> : null}
+                          </td>
+                          <td data-label="Actions">
+                            <div className="admin-row-actions">
+                              <button type="button" className="admin-icon-button" aria-label={`Edit entry ${entry.description}`} onClick={() => { setEditingEntry(entry); setEntryDraft({ description: entry.description, amount: String(entry.amount), entryType: entry.entry_type, occurredOn: entry.occurred_on, category: entry.category ?? "", note: entry.note ?? "" }); }}><Pencil size={16} /></button>
+                              <button type="button" className="admin-icon-button danger" aria-label={`Delete entry ${entry.description}`} onClick={() => setConfirmState({ kind: "delete-entry", entry })}><Trash2 size={16} /></button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                      {visibleUserDetailEntries.length === 0 && <tr><td colSpan={7} className="admin-empty">No entries found for this filter.</td></tr>}
+                    </tbody>
+                  </table>
+                </div>
+                {filteredUserDetailEntries.length > userDetailVisibleCount && (
+                  <div className="admin-drawer-footer">
+                    <button type="button" className="admin-button secondary" onClick={() => setUserDetailVisibleCount((count) => count + 20)}>Load more</button>
+                  </div>
+                )}
+              </>
+            )}
+          </aside>
+        </div>
+      )}
       {editingUser && (
         <Modal title="Edit user" onClose={() => setEditingUser(null)}>
           <form className="admin-form" onSubmit={(event) => void saveUser(event)}>
