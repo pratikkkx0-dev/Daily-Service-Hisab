@@ -190,8 +190,10 @@ export default function FinancialEntriesPanel({ appMode, businessId = null, dash
     };
   }, [appMode, businessId, entryTypeFilter, requestKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const visibleEntries = entryTypeFilter ? entries.filter((entry) => entry.entry_type === entryTypeFilter) : entries;
-  const totals = entries.reduce((result, entry) => {
+  const isCurrent = loadedRequestKey === requestKey;
+  const safeEntries = isCurrent ? entries : [];
+  const visibleEntries = entryTypeFilter ? safeEntries.filter((entry) => entry.entry_type === entryTypeFilter) : safeEntries;
+  const totals = safeEntries.reduce((result, entry) => {
     const cents = amountInCents(Number(entry.amount));
     if (entry.entry_type === "income") result.income += cents;
     else result.expenses += cents;
@@ -353,17 +355,16 @@ export default function FinancialEntriesPanel({ appMode, businessId = null, dash
     <>
       {isDashboardHome ? (
         <section className="hero-metrics" aria-label="Financial summary">
-          <div><span>{copy.totalIncome}</span><strong className="positive">{formatAmount(totals.income / 100)}</strong></div>
-          <div><span>{copy.totalExpense}</span><strong className="negative">-{formatAmount(totals.expenses / 100)}</strong></div>
-          <div><span>{copy.balance}</span><strong className={balance >= 0 ? "positive" : "negative"}>{balance >= 0 ? "+" : ""}{formatAmount(Math.abs(balance))}</strong></div>
+          <div className="hero-metric-card"><span>{copy.totalIncome}</span><strong className="positive metric-amount">{isLoading ? "—" : formatAmount(totals.income / 100)}</strong></div>
+          <div className="hero-metric-card"><span>{copy.totalExpense}</span><strong className="negative metric-amount">{isLoading ? "—" : `-${formatAmount(totals.expenses / 100)}`}</strong></div>
+          <div className="hero-metric-card"><span>{copy.balance}</span><strong className={`${balance >= 0 ? "positive" : "negative"} metric-amount`}>{isLoading ? "—" : `${balance >= 0 ? "+" : "-"}${formatAmount(Math.abs(balance))}`}</strong></div>
         </section>
       ) : (
         <section className="hero-metrics" aria-label="Financial totals">
-          <div><span>{copy.recentIncome}</span><strong className="positive">{formatAmount(totals.income / 100)}</strong></div>
-          <div><span>{copy.recentExpenses}</span><strong className="negative">{formatAmount(totals.expenses / 100)}</strong></div>
+          <div className="hero-metric-card"><span>{copy.recentIncome}</span><strong className="positive metric-amount">{isLoading ? "—" : formatAmount(totals.income / 100)}</strong></div>
+          <div className="hero-metric-card"><span>{copy.recentExpenses}</span><strong className="negative metric-amount">{isLoading ? "—" : formatAmount(totals.expenses / 100)}</strong></div>
         </section>
       )}
-
       <section className="section-block financial-entries">
         <div className="section-heading">
           <h2>{listHeading}</h2>
@@ -401,16 +402,21 @@ export default function FinancialEntriesPanel({ appMode, businessId = null, dash
         {isLoading ? <div className="entry-skeleton-list" aria-label={copy.loading} aria-busy="true">{Array.from({ length: 5 }).map((_, i) => <div className="entry-skeleton-row" key={i}><div className="entry-skeleton-lines"><div className="skeleton-line medium" /><div className="skeleton-line short" /></div><div className="skeleton-line amount" /></div>)}</div> : loadError && entries.length === 0 ? null : visibleEntries.length === 0 ? (
           <p className="muted financial-entry-status">{copy.noEntries}</p>
         ) : (
-          <div className="entry-list">
+          <div className="entry-list entry-list-grouped">
             {visibleEntries.map((entry) => (
               <article className={`entry financial-entry${highlightEntryId === entry.id ? " is-new" : ""}`} key={entry.id}>
-                <span className="entry-icon">{entry.entry_type === "income" ? "+" : "-"}</span>
-                <span className="entry-copy"><strong>{entry.description}</strong><small>{entry.entry_mode === "personal" ? copy.personal : copy.business} · {new Date(`${entry.occurred_on}T00:00:00`).toLocaleDateString()}</small></span>
-                <strong className={entry.entry_type === "income" ? "positive" : "negative"}>{entry.entry_type === "income" ? "+" : "-"}{formatAmount(Number(entry.amount))}</strong>
-                <span className="financial-entry-row-actions">
-                  <button type="button" aria-label={`${copy.edit}: ${entry.description}`} title={copy.edit} onClick={() => openEditForm(entry)}><Pencil size={16} /></button>
-                  <button type="button" aria-label={`${copy.delete}: ${entry.description}`} title={copy.delete} onClick={() => setDeleteTarget(entry)}><Trash2 size={16} /></button>
-                </span>
+                <span className={`entry-icon ${entry.entry_type === "income" ? "income" : "expense"}`} aria-hidden="true">{entry.entry_type === "income" ? "↑" : "↓"}</span>
+                <div className="entry-copy">
+                  <strong className="entry-title">{entry.description}</strong>
+                  <small className="entry-meta">{entry.entry_mode === "personal" ? copy.personal : copy.business} · {new Date(`${entry.occurred_on}T00:00:00`).toLocaleDateString()}</small>
+                </div>
+                <div className="entry-side">
+                  <strong className={`entry-amount ${entry.entry_type === "income" ? "positive" : "negative"}`}>{entry.entry_type === "income" ? "+" : "-"}{formatAmount(Number(entry.amount))}</strong>
+                  <div className="financial-entry-row-actions" aria-label="Entry actions">
+                    <button type="button" className="entry-action-button" aria-label={`${copy.edit}: ${entry.description}`} title={copy.edit} onClick={() => openEditForm(entry)}><Pencil size={16} /></button>
+                    <button type="button" className="entry-action-button danger" aria-label={`${copy.delete}: ${entry.description}`} title={copy.delete} onClick={() => setDeleteTarget(entry)}><Trash2 size={16} /></button>
+                  </div>
+                </div>
               </article>
             ))}
           </div>

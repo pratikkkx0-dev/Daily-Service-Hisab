@@ -722,7 +722,7 @@ export default function AdminPanel({ adminUserId, adminEmail }: AdminPanelProps)
                     {(overview?.signups_7d ?? []).map((day) => (
                       <div className="admin-signup-row" key={day.day}>
                         <span className="admin-signup-day">{shortDay(day.day)}</span>
-                        <div className="admin-signup-bar-track"><div className="admin-signup-bar" style={{ width: `${Math.max(6, (day.count / maxSignup) * 100)}%` }} /></div>
+                        <div className="admin-signup-bar-track"><div className="admin-signup-bar" style={{ width: day.count > 0 ? `${Math.max(8, (day.count / maxSignup) * 100)}%` : "0%" }} /></div>
                         <span className="admin-signup-count">{day.count}</span>
                       </div>
                     ))}

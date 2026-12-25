@@ -94,15 +94,36 @@ const entryCopy: Record<Language, EntryCopy> = {
   },
 };
 
+const VALID_LANGUAGES: Language[] = ["en", "hi", "mr", "hinglish"];
+const VALID_MODES: AppMode[] = ["personal", "business", "both"];
+
+function readStoredLanguage(): Language {
+  if (typeof window === "undefined") return "en";
+  const value = window.localStorage.getItem("dsh-language");
+  return VALID_LANGUAGES.includes(value as Language) ? (value as Language) : "en";
+}
+
+function readStoredMode(): AppMode {
+  if (typeof window === "undefined") return "personal";
+  const value = window.localStorage.getItem("dsh-mode");
+  return VALID_MODES.includes(value as AppMode) ? (value as AppMode) : "personal";
+}
+
+function readStoredBusinessId(): string | null {
+  if (typeof window === "undefined") return null;
+  const value = window.localStorage.getItem("dsh-business-id");
+  return value && value.trim() ? value : null;
+}
+
 export default function Page() {
   const [screen, setScreen] = useState<Screen>("welcome");
   const [booting, setBooting] = useState(true);
-  const [language, setLanguage] = useState<Language>("en");
+  const [language, setLanguage] = useState<Language>(() => readStoredLanguage());
   const [languageSheetOpen, setLanguageSheetOpen] = useState(false);
   const [authMode, setAuthMode] = useState<AuthMode>("login");
   const [loginMethod, setLoginMethod] = useState<"password" | "otp">("otp");
-  const [appMode, setAppMode] = useState<AppMode>("personal");
-  const [businessId, setBusinessId] = useState<string | null>(null);
+  const [appMode, setAppMode] = useState<AppMode>(() => readStoredMode());
+  const [businessId, setBusinessId] = useState<string | null>(() => readStoredBusinessId());
   const [showPassword, setShowPassword] = useState(false);
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [error, setError] = useState("");
@@ -117,6 +138,7 @@ export default function Page() {
   const [dashboardTab, setDashboardTab] = useState("home");
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [currentHour, setCurrentHour] = useState(12);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
     const syncHour = () => setCurrentHour(new Date().getHours());
@@ -131,17 +153,6 @@ export default function Page() {
     };
   }, []);
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      const savedLanguage = window.localStorage.getItem("dsh-language") as Language | null;
-      const savedMode = window.localStorage.getItem("dsh-mode") as AppMode | null;
-      const savedBusinessId = window.localStorage.getItem("dsh-business-id");
-      if (savedLanguage && ["en", "hi", "mr", "hinglish"].includes(savedLanguage)) setLanguage(savedLanguage);
-      if (savedMode && ["personal", "business", "both"].includes(savedMode)) setAppMode(savedMode);
-      if (savedBusinessId) setBusinessId(savedBusinessId);
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, []);
 
   useEffect(() => {
     document.documentElement.lang = language === "mr" ? "mr-IN" : language === "hi" ? "hi-IN" : "en-IN";
@@ -158,80 +169,83 @@ export default function Page() {
   }, [businessId]);
 
   useEffect(() => {
-    if (!isSupabaseConfigured()) {
-      const timer = window.setTimeout(() => setBooting(false), 0);
-      return () => window.clearTimeout(timer);
-    }
-    const supabase = createClient();
     let active = true;
-    const finishBoot = () => {
-      if (active) setBooting(false);
-    };
-    const maxBootTimer = window.setTimeout(finishBoot, 800);
-    const cachedMode = window.localStorage.getItem("dsh-mode") as AppMode | null;
-    const hasCachedSessionHint = Boolean(window.localStorage.getItem("dsh-has-session"));
-    const fastBootTimer = hasCachedSessionHint && cachedMode && ["personal", "business", "both"].includes(cachedMode)
-      ? window.setTimeout(() => {
-          setAppMode(cachedMode);
-          setScreen("dashboard");
-          window.clearTimeout(maxBootTimer);
-          finishBoot();
-        }, 0)
-      : null;
+    let subscription: { unsubscribe: () => void } | null = null;
+    let maxBootTimer: number | null = null;
+    const finishBoot = () => { if (active) setBooting(false); };
 
-    void supabase.auth.getUser().then(async ({ data, error: authError }) => {
-      if (authError) logSupabaseError("auth.getUser", authError);
+    const run = async () => {
+      const cachedMode = readStoredMode();
+      const cachedLanguage = readStoredLanguage();
+      const cachedBusinessId = readStoredBusinessId();
+      const hasCachedSessionHint = Boolean(window.localStorage.getItem("dsh-has-session"));
+
       if (!active) return;
-      if (data.user) {
-        window.localStorage.setItem("dsh-has-session", "1");
-        if (hasCachedSessionHint) {
-          void routeAuthenticatedUser(data.user);
-        } else {
-          void routeAuthenticatedUser(data.user).finally(() => {
-            window.clearTimeout(maxBootTimer);
-            finishBoot();
-          });
-        }
+      setLanguage(cachedLanguage);
+      setAppMode(cachedMode);
+      setBusinessId(cachedBusinessId);
+
+      if (!isSupabaseConfigured()) {
+        setBooting(false);
         return;
       }
-      window.localStorage.removeItem("dsh-has-session");
-      if (!hasCachedSessionHint) {
-        window.clearTimeout(maxBootTimer);
-        finishBoot();
-      } else {
-        setUserLabel("");
-        setScreen("welcome");
-        setBooting(false);
-      }
-    }).catch(() => {
-      window.clearTimeout(maxBootTimer);
-      if (hasCachedSessionHint) {
-        window.localStorage.removeItem("dsh-has-session");
-        setUserLabel("");
-        setScreen("welcome");
-      }
-      finishBoot();
-    });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (!active) return;
-      if (event === "SIGNED_OUT") {
+      const supabase = createClient();
+      maxBootTimer = window.setTimeout(finishBoot, 1200);
+
+      if (hasCachedSessionHint) {
+        setScreen("dashboard");
+        finishBoot();
+      }
+
+      try {
+        const { data, error: authError } = await supabase.auth.getUser();
+        if (authError) logSupabaseError("auth.getUser", authError);
+        if (!active) return;
+        if (data.user) {
+          window.localStorage.setItem("dsh-has-session", "1");
+          await routeAuthenticatedUser(data.user);
+          if (active) finishBoot();
+          return;
+        }
         window.localStorage.removeItem("dsh-has-session");
+        setIsAdmin(false);
         setUserLabel("");
         setScreen("welcome");
-        setBooting(false);
-      } else if (event === "SIGNED_IN" && session?.user) {
-        window.localStorage.setItem("dsh-has-session", "1");
-        void routeAuthenticatedUser(session.user).finally(() => {
-          if (active) setBooting(false);
-        });
+        finishBoot();
+      } catch (error: unknown) {
+        logSupabaseError("auth.getUser", error);
+        // Do not clear an existing session hint on transient errors.
+        if (!hasCachedSessionHint) {
+          setIsAdmin(false);
+          setUserLabel("");
+          setScreen("welcome");
+        }
+        finishBoot();
       }
-    });
+
+      const { data } = supabase.auth.onAuthStateChange((event, session) => {
+        if (!active) return;
+        if (event === "SIGNED_OUT") {
+          window.localStorage.removeItem("dsh-has-session");
+          setIsAdmin(false);
+          setUserLabel("");
+          setScreen("welcome");
+          setBooting(false);
+        } else if ((event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "INITIAL_SESSION") && session?.user) {
+          window.localStorage.setItem("dsh-has-session", "1");
+          void routeAuthenticatedUser(session.user).finally(() => { if (active) setBooting(false); });
+        }
+      });
+      subscription = data.subscription;
+    };
+
+    void run();
+
     return () => {
       active = false;
-      if (fastBootTimer) window.clearTimeout(fastBootTimer);
-      window.clearTimeout(maxBootTimer);
-      subscription.unsubscribe();
+      if (maxBootTimer !== null) window.clearTimeout(maxBootTimer);
+      subscription?.unsubscribe();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -250,54 +264,78 @@ export default function Page() {
     const supabase = getSupabaseClient();
     if (!supabase) return;
 
-    setUserLabel(user.user_metadata.full_name || user.email || user.phone || "Account");
+    setUserLabel(user.user_metadata?.full_name || user.email || user.phone || "Account");
     const { data: profile, error: profileError } = await supabase
       .from("profiles")
-      .select("workspace_mode")
+      .select("workspace_mode, role")
       .eq("user_id", user.id)
       .maybeSingle();
 
     if (profileError) {
       logSupabaseError("profiles.loadWorkspaceMode", profileError);
-      setError("Could not load workspace settings. Please try again.");
-      setScreen("auth");
+      // Keep valid session on dashboard using local fallback; do not show false auth error.
+      setIsAdmin(false);
+      setAppMode(readStoredMode());
+      setScreen("dashboard");
       return;
     }
 
     let savedWorkspaceMode = profile?.workspace_mode ?? null;
+    setIsAdmin(((profile as { role?: string | null } | null)?.role ?? null) === "admin");
     if (!profile) {
       const { error: createProfileError } = await supabase
         .from("profiles")
         .upsert({ user_id: user.id, workspace_mode: null }, { onConflict: "user_id", ignoreDuplicates: true });
       if (createProfileError) {
         logSupabaseError("profiles.create", createProfileError);
-        setError("Could not load workspace settings. Please try again.");
-        setScreen("auth");
+        setAppMode(readStoredMode());
+        setScreen("dashboard");
         return;
       }
       const { data: createdProfile, error: reloadProfileError } = await supabase
         .from("profiles")
-        .select("workspace_mode")
+        .select("workspace_mode, role")
         .eq("user_id", user.id)
         .maybeSingle();
       if (reloadProfileError) {
         logSupabaseError("profiles.reloadWorkspaceMode", reloadProfileError);
-        setError("Could not load workspace settings. Please try again.");
-        setScreen("auth");
+        setAppMode(readStoredMode());
+        setScreen("dashboard");
         return;
       }
       savedWorkspaceMode = createdProfile?.workspace_mode ?? null;
+      setIsAdmin(((createdProfile as { role?: string | null } | null)?.role ?? null) === "admin");
     }
 
     const workspaceMode = savedWorkspaceMode;
     if (workspaceMode === "personal" || workspaceMode === "business" || workspaceMode === "both") {
       setAppMode(workspaceMode);
+      window.localStorage.setItem("dsh-mode", workspaceMode);
       setScreen("dashboard");
     } else {
       setAppMode("personal");
       setScreen("modes");
     }
   }
+
+  useEffect(() => {
+    if (screen !== "dashboard") return;
+    if (appMode === "personal") return;
+    if (businessId) return;
+    if (!isSupabaseConfigured()) return;
+    let active = true;
+    void (async () => {
+      try {
+        const supabase = createClient();
+        const { data, error } = await supabase.from("businesses").select("id").order("created_at", { ascending: true }).limit(1);
+        if (!active || error || !data?.[0]?.id) return;
+        setBusinessId(data[0].id);
+      } catch (err) {
+        logSupabaseError("businesses.loadDefault", err);
+      }
+    })();
+    return () => { active = false; };
+  }, [screen, appMode, businessId]);
 
   async function saveWorkspaceMode(mode: AppMode) {
     if (workspaceBusy) return false;
@@ -513,6 +551,7 @@ export default function Page() {
         notificationsOpen={notificationsOpen}
         error={error}
         language={language}
+        isAdmin={isAdmin}
         onTabChange={(tab) => {
           setDashboardTab(tab);
           setNotificationsOpen(false);
@@ -525,11 +564,16 @@ export default function Page() {
           void (async () => {
             const supabase = getSupabaseClient();
             if (!supabase) return;
+            window.localStorage.removeItem("dsh-has-session");
+            setIsAdmin(false);
+            setError("");
             const { error: authError } = await supabase.auth.signOut();
             if (authError) {
               logSupabaseError("auth.signOut", authError);
               setError(authError.message);
             }
+            setUserLabel("");
+            setScreen("welcome");
           })();
         }}
         onModeChange={(mode) => { void saveWorkspaceMode(mode).then((saved) => { if (saved) setDashboardTab("home"); }); }}

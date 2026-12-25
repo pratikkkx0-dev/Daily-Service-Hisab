@@ -72,6 +72,7 @@ interface SampleDashboardProps {
   notificationsOpen: boolean;
   error: string;
   language: Language;
+  isAdmin: boolean;
   onTabChange: (tab: string) => void;
   onNotificationsToggle: () => void;
   onSignOut: () => void;
@@ -91,6 +92,7 @@ export default function SampleDashboard({
   notificationsOpen,
   error,
   language,
+  isAdmin,
   onTabChange,
   onNotificationsToggle,
   onSignOut,
@@ -105,9 +107,8 @@ export default function SampleDashboard({
 
   useEffect(() => {
     const open = moreOpen || addChooserOpen;
-    if (open) document.body.classList.add("sheet-open");
-    else document.body.classList.remove("sheet-open");
-    return () => { document.body.classList.remove("sheet-open"); };
+    document.body.classList.toggle("sheet-open", open);
+    return () => { if (!document.querySelector('.ios-action-sheet-backdrop, .mobile-more-backdrop, .sheet-backdrop.open')) document.body.classList.remove("sheet-open"); };
   }, [moreOpen, addChooserOpen]);
   const initials = userLabel
     .split(/\s+/)
@@ -221,7 +222,7 @@ export default function SampleDashboard({
       <nav className="bottom-nav" aria-label="Mobile navigation">
         <button type="button" className={dashboardTab === "home" ? "active" : ""} onClick={() => { setMoreOpen(false); onTabChange("home"); }}><LayoutDashboard /><span>{copy.home}</span></button>
         <button type="button" className={dashboardTab === "expenses" || dashboardTab === "bills" || dashboardTab === "sales" || dashboardTab === "records" ? "active" : ""} onClick={() => { setMoreOpen(false); onTabChange(personal ? "expenses" : "invoices"); }}><WalletCards /><span>{personal ? copy.expenses : copy.invoices}</span></button>
-        <button type="button" className="create-button" aria-label={copy.createNew} onClick={() => { setMoreOpen(false); setAddChooserOpen(true); }}><span>+</span></button>
+        <button type="button" className="bottom-nav-add create-button" aria-label={copy.createNew} aria-haspopup="dialog" aria-expanded={addChooserOpen} onClick={() => { setMoreOpen(false); setAddChooserOpen(true); }}><span aria-hidden="true">+</span></button>
         <button type="button" className={dashboardTab === "customers" || dashboardTab === "products" || dashboardTab === "monthly-report" || dashboardTab === "reports" ? "active" : ""} onClick={() => { setMoreOpen(false); onTabChange(personal ? "monthly-report" : "customers"); }}>{personal ? <Calendar /> : <UserRound />}<span>{personal ? copy.monthlyReport : copy.customers}</span></button>
         <button type="button" className={moreOpen || dashboardTab === "profile" ? "active" : ""} onClick={() => setMoreOpen((value) => !value)} aria-expanded={moreOpen} aria-haspopup="dialog"><Ellipsis /><span>More</span></button>
       </nav>
@@ -239,7 +240,7 @@ export default function SampleDashboard({
         </div>
       )}
       {moreOpen && (
-        <div className="mobile-more-backdrop" onClick={() => setMoreOpen(false)}>
+        <div className="mobile-more-backdrop ios-action-sheet-backdrop" onClick={() => setMoreOpen(false)}>
           <div className="mobile-more-sheet" role="dialog" aria-modal="true" aria-label="More" onClick={(event) => event.stopPropagation()}>
             <div className="sheet-grip" />
             <div className="mobile-more-head">
@@ -252,7 +253,7 @@ export default function SampleDashboard({
               {!personal && <button type="button" className="mobile-more-row" onClick={() => { onTabChange("products"); setMoreOpen(false); }}><span className="mobile-more-icon"><Package size={18} /></span><span>{copy.products}</span><span className="mobile-more-chevron">›</span></button>}
               {!personal && <button type="button" className="mobile-more-row" onClick={() => { onTabChange("invoices"); setMoreOpen(false); }}><span className="mobile-more-icon"><FileText size={18} /></span><span>{copy.invoices}</span><span className="mobile-more-chevron">›</span></button>}
               <button type="button" className="mobile-more-row" onClick={() => { onTabChange("profile"); setMoreOpen(false); }}><span className="mobile-more-icon"><Settings size={18} /></span><span>{copy.profile}</span><span className="mobile-more-chevron">›</span></button>
-              <Link className="mobile-more-row" href="/admin" onClick={() => setMoreOpen(false)}><span className="mobile-more-icon"><Shield size={18} /></span><span>Admin Panel</span><span className="mobile-more-chevron">›</span></Link>
+              {isAdmin && <Link className="mobile-more-row" href="/admin" onClick={() => setMoreOpen(false)}><span className="mobile-more-icon"><Shield size={18} /></span><span>Admin Panel</span><span className="mobile-more-chevron">›</span></Link>}
             </div>
             <div className="mobile-more-group">
               <button type="button" className="mobile-more-row danger" onClick={() => { setMoreOpen(false); onSignOut(); }}><span className="mobile-more-icon"><LogOut size={18} /></span><span>{copy.signOut}</span></button>

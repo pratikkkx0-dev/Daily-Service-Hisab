@@ -192,10 +192,10 @@ export default function BusinessModulesPanel({ view, language, businessId, onTab
         <div className="module-heading-copy">
           <p className="muted module-context-copy">{businessId ? (language === 'hi' ? 'Business workspace' : language === 'mr' ? 'Business workspace' : 'Business workspace') : (language === 'hi' ? 'काम शुरू करने के लिए business चुनें या बनाएँ' : language === 'mr' ? 'सुरू करण्यासाठी business निवडा किंवा तयार करा' : language === 'hinglish' ? 'Kaam shuru karne ke liye business choose/create karein' : 'Select or create a business to get started')}</p>
         </div>
-        <button type="button" className="entry-add-button module-add-button" onClick={() => openCreate()} disabled={!businessId}><Plus size={16} />{copy.add}</button>
+        {businessId ? <button type="button" className="entry-add-button module-add-button" onClick={() => openCreate()}><Plus size={16} />{copy.add}</button> : null}
       </div>
       {!businessId && (
-        <div className="business-no-selection" role="status">
+        <div className="business-no-selection business-no-selection-clean" role="status">
           <div className="module-empty-icon" aria-hidden="true">🏢</div>
           <strong>{language === 'hi' ? 'कोई business workspace चुना नहीं गया' : language === 'mr' ? 'कोणताही business workspace निवडलेला नाही' : language === 'hinglish' ? 'Koi business workspace select nahi hai' : 'No business workspace selected'}</strong>
           <p>{language === 'hi' ? 'Invoices, customers और products business workspace के अंदर रहते हैं। Profile में जाकर business चुनें या बनाएँ।' : language === 'mr' ? 'Invoices, customers आणि products business workspace मध्ये असतात. Profile मध्ये जाऊन business निवडा किंवा तयार करा.' : language === 'hinglish' ? 'Invoices, customers aur products business workspace ke andar hote hain. Profile me jaakar business choose/create karein.' : 'Invoices, customers, and products live inside a business workspace. Go to Profile to select or create one.'}</p>

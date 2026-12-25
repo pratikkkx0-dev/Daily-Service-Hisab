@@ -2,7 +2,7 @@
 
 **A multilingual, browser-based ledger for personal finances and small service businesses.** Record income and expenses, manage customers and invoices, and review your cash flow in one workspace.
 
-> **Project status:** Active development. Core ledger and business-management features are implemented. Production readiness depends on configuring and validating the target Supabase project and authentication providers.
+> **Project status:** Active development. Core ledger and business-management features are implemented, and a mobile UX hardening pass was applied (lint/typecheck/tests passing; real-device browser verification still recommended). Production readiness depends on configuring and validating the target Supabase project and authentication providers.
 
 ## Overview
 
@@ -19,6 +19,7 @@ Daily Service Hisab is built for individuals, freelancers, and small service ope
 | Reporting | Date-range and monthly summaries with CSV export |
 | Invoice output | Print-friendly invoice view with browser print / save-to-PDF |
 | Interface | Responsive layouts and English, Hindi, Marathi, and Hinglish copy |
+| Mobile UX | Mobile-first navigation, guarded session boot/restore path, business-context-safe module actions, and reduced mobile repaint/blur stress on scroll surfaces (real-device verification recommended) |
 | Data access | PostgreSQL constraints and row-level security (RLS) policies in versioned Supabase migrations |
 
 This is a lightweight bookkeeping tool, not tax, statutory accounting, payroll, or a payment-processing system.
